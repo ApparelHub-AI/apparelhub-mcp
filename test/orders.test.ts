@@ -75,6 +75,31 @@ describe('approve_order', () => {
     expect(res.next_step).toContain('retries automatically');
   });
 
+  // mcp#215: product_unavailable must reach the agent with a next step that
+  // does NOT say "just resubmit", because an unchanged resubmit fails the same way.
+  it('passes product_unavailable through and says not to resubmit unchanged', async () => {
+    const { api } = apiFrom([
+      {
+        success: true,
+        status: 'approved',
+        auto_submitted: false,
+        submit_error: 'The provider no longer makes the garment for "Example Tee".',
+        submit_error_kind: 'product_unavailable',
+      },
+    ]);
+    const res = (await approveOrder.handler({ order_uuid: 'o1' }, fakeContext(api))) as any;
+    expect(res.auto_submitted).toBe(false);
+    expect(res.submit_error).toBe('The provider no longer makes the garment for "Example Tee".');
+    expect(res.submit_error_kind).toBe('product_unavailable');
+    expect(res.next_step).toContain('Do NOT call submit_order_to_fulfillment unchanged');
+    expect(res.next_step).not.toContain('retries automatically');
+  });
+
+  it('the tool description tells an agent what each submit_error_kind means', () => {
+    expect(approveOrder.description).toContain('product_unavailable');
+    expect(approveOrder.description).toContain('address_pending');
+  });
+
   it('a non-address failure tells the agent the order is NOT in production', async () => {
     const { api } = apiFrom([{ auto_submitted: false, submit_error: 'boom', submit_error_kind: 'other' }]);
     const res = (await approveOrder.handler({ order_uuid: 'o1' }, fakeContext(api))) as any;

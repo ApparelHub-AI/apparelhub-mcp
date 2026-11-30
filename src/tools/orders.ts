@@ -90,10 +90,27 @@ function mapHold(raw: unknown): Record<string, unknown> {
 // Approval / lifecycle
 // ---------------------------------------------------------------------------
 
+/**
+ * What an agent should do after an approve whose auto-submit failed, by the
+ * platform's submit_error_kind. product_unavailable (a discontinued garment, or
+ * a product set up for a different provider) is the one that must NOT be
+ * retried as-is: the platform's hourly retry skips it until the product
+ * changes, so "call submit again" would only fail the same way.
+ */
+export function approveNextStep(kind: unknown): string {
+  if (kind === 'address_pending') {
+    return 'The sales channel has not released the shipping address yet. ApparelHub retries automatically every hour; call submit_order_to_fulfillment later, or check_order_status to see if it went through.';
+  }
+  if (kind === 'product_unavailable') {
+    return 'The order is approved but NOT sent to production: the fulfillment provider cannot make a product on it, because the garment was discontinued or the product is set up for a different provider (submit_error names the product). Do NOT call submit_order_to_fulfillment unchanged: it fails the same way, and ApparelHub will not retry it until the product changes. Tell the user which product and why, and ask how to proceed: rebuild the design on a garment this provider still makes (find_garments), then submit again; or, if the buyer cannot get an equivalent, cancel_order and refund the buyer on their storefront.';
+  }
+  return 'The order is approved but NOT sent to production. Tell the user the reason, fix it, then call submit_order_to_fulfillment.';
+}
+
 export const approveOrder = defineTool({
   name: 'approve_order',
   description:
-    'Approve an order that is awaiting approval, releasing it for fulfillment. For sales-channel (webhook) orders this also auto-submits the order to the fulfillment provider (Printful/Printify). ALWAYS check auto_submitted in the result: false means the order is approved but NOT in production, and submit_error says why. Use when an order is held for review and the user wants to let it proceed.',
+    'Approve an order that is awaiting approval, releasing it for fulfillment. For sales-channel (webhook) orders this also auto-submits the order to the fulfillment provider (Printful/Printify). ALWAYS check auto_submitted in the result: false means the order is approved but NOT in production, submit_error says why, and submit_error_kind says what to do: address_pending (the channel has not released the address yet; retried hourly), product_unavailable (the provider cannot make a product on the order, e.g. a discontinued garment; an unchanged retry fails the same way, so the product or order line must change first), or other. Follow next_step. Use when an order is held for review and the user wants to let it proceed.',
   inputSchema: orderInput,
   annotations: { idempotentHint: true, openWorldHint: true },
   handler: async (input, ctx) => {
@@ -109,10 +126,7 @@ export const approveOrder = defineTool({
     if (isRecord(raw) && raw.auto_submitted === false) {
       if (raw.submit_error !== undefined) out.submit_error = raw.submit_error;
       if (raw.submit_error_kind !== undefined) out.submit_error_kind = raw.submit_error_kind;
-      out.next_step =
-        raw.submit_error_kind === 'address_pending'
-          ? 'The sales channel has not released the shipping address yet. ApparelHub retries automatically every hour; call submit_order_to_fulfillment later, or check_order_status to see if it went through.'
-          : 'The order is approved but NOT sent to production. Tell the user the reason, fix it, then call submit_order_to_fulfillment.';
+      out.next_step = approveNextStep(raw.submit_error_kind);
     }
     return out;
   },

@@ -9,6 +9,17 @@ this package implements tool surface **v1**.
 
 ## [Unreleased]
 
+### Changed
+- `approve_order` now tells an agent what to do when the automatic submit fails because the
+  provider cannot make a product on the order (`submit_error_kind: product_unavailable`, a
+  discontinued garment or a product set up for a different provider) (#215). `submit_error` and
+  `submit_error_kind` were already passed through, but `next_step` gave the generic "fix it, then
+  submit" advice, and an unchanged resubmit fails the same way (the platform also skips it on its
+  hourly retry until the product changes). `next_step` now says not to resubmit as-is and offers the
+  two real options: rebuild the design on a garment the provider still makes, or cancel and refund.
+  The tool description names the three kinds. Input schema unchanged; the description change will
+  reset claude.ai Always-allow for this tool on release.
+
 ## [0.25.4]
 
 ### Fixed
