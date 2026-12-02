@@ -148,7 +148,10 @@ export const listMyDesigns = defineTool({
           'case-insensitive. An unrecognised name is rejected with the list of valid ' +
           'sources, so a result set that comes back is genuinely filtered.',
       ),
-    search: z.string().optional().describe('Match title/prompt where supported.'),
+    search: z
+      .string()
+      .optional()
+      .describe('Case-insensitive match on the design title or its prompt.'),
     on_products: z
       .boolean()
       .optional()
@@ -318,7 +321,15 @@ export const listMyProducts = defineTool({
   inputSchema: z.object({
     store_uuid: z.string().optional().describe('Scope to one store (omit for all products).'),
     status: z.enum(['active', 'draft', 'archived']).optional(),
-    search: z.string().optional(),
+    search: z
+      .string()
+      .max(200)
+      .optional()
+      .describe(
+        'Case-insensitive match on the product name or description. Use it to confirm a ' +
+          'product exists after a create that timed out or was rate limited, before trying ' +
+          'again. A search with no match returns an empty list, never the whole catalog.',
+      ),
     sync_state: z.enum(['synced', 'unsynced', 'failed']).optional(),
     limit: z.number().int().positive().max(100).optional(),
     workspace: z.string().optional(),
@@ -338,8 +349,19 @@ export const listMyProducts = defineTool({
       workspace: input.workspace,
       signal: ctx.signal,
     });
-    const products = asArray(raw, 'products').map(mapProductListItem);
-    return { products, total: total(raw, products.length) };
+    let rows = asArray(raw, 'products');
+    // The platform filters `search` on GET /product (an internal platform ticket), but the
+    // per-store endpoint ignores it. Apply the same match here so `search` means
+    // the same thing on both paths instead of silently returning everything.
+    const term = input.search?.trim().toLowerCase();
+    const scopedFilter = Boolean(input.store_uuid && term);
+    if (scopedFilter) {
+      rows = rows.filter((r) =>
+        [str(r, 'name'), str(r, 'description')].some((v) => v?.toLowerCase().includes(term!)),
+      );
+    }
+    const products = rows.map(mapProductListItem);
+    return { products, total: scopedFilter ? products.length : total(raw, products.length) };
   },
 });
 
