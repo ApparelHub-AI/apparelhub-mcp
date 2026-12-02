@@ -380,3 +380,42 @@ describe('profit and checkout_split (an internal platform ticket)', () => {
     expect('cost' in res.order).toBe(false);
   });
 });
+
+describe('list_my_products search filters for real', () => {
+  const raw = {
+    products: [
+      { uuid: 'p1', name: 'Absolutely Fabulous Tee', description: 'cotton' },
+      { uuid: 'p2', name: 'Plain Mug', description: 'mentions ABSOLUTELY here' },
+      { uuid: 'p3', name: 'Accept All Changes Hoodie', description: 'warm' },
+    ],
+    total: 3,
+  };
+
+  it('passes search to the platform on the account-wide path', async () => {
+    const { api, calls } = apiRecording(raw);
+    await listMyProducts.handler({ search: 'absolutely' }, fakeContext(api));
+    expect(calls[0]?.url).toContain('/product');
+    expect(calls[0]?.url).toContain('search=absolutely');
+  });
+
+  it('filters on the store path too, where the platform ignores search', async () => {
+    const { api } = apiRecording(raw);
+    const res = (await listMyProducts.handler(
+      { store_uuid: 's1', search: 'Absolutely' }, fakeContext(api))) as any;
+    expect(res.products.map((p: any) => p.product_uuid)).toEqual(['p1', 'p2']);
+    expect(res.total).toBe(2);
+  });
+
+  it('a store-scoped search with no match is empty, not the whole catalog', async () => {
+    const { api } = apiRecording(raw);
+    const res = (await listMyProducts.handler(
+      { store_uuid: 's1', search: 'zzz-nothing' }, fakeContext(api))) as any;
+    expect(res.products).toEqual([]);
+    expect(res.total).toBe(0);
+  });
+
+  it('the descriptions no longer hedge with "where supported"', () => {
+    expect(listMyProducts.inputSchema.shape.search.description).toContain('name or description');
+    expect(listMyDesigns.inputSchema.shape.search.description).not.toContain('where supported');
+  });
+});

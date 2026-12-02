@@ -10,6 +10,14 @@ this package implements tool surface **v1**.
 ## [Unreleased]
 
 ### Changed
+- `list_my_products`: `search` filters for real now, and says so (an internal platform ticket, live on the
+  platform). It matches the product name or description case-insensitively (max 200 characters),
+  and a search with no match returns an empty list rather than the whole catalog, so an agent can
+  confirm a create landed before retrying it. The per-store path (`store_uuid`) is served by an
+  endpoint that ignores `search`, so the tool applies the same match itself there; previously a
+  store-scoped search silently returned every product. `list_my_designs`: dropped the stale
+  "where supported" from `search` (the platform matches title or prompt). Description changes
+  reset claude.ai Always-allow for both tools on release.
 - `approve_order` now tells an agent what to do when the automatic submit fails because the
   provider cannot make a product on the order (`submit_error_kind: product_unavailable`, a
   discontinued garment or a product set up for a different provider) (#215). `submit_error` and
