@@ -9,6 +9,11 @@ this package implements tool surface **v1**.
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-02
+
+### Dependencies
+- zod 4.6.5, @modelcontextprotocol/sdk 1.30.0; CI actions: configure-aws-credentials v5, setup-node v7, setup-sam v3.
+
 ### Changed
 - `list_my_products`: `search` filters for real now, and says so (an internal platform ticket, live on the
   platform). It matches the product name or description case-insensitively (max 200 characters),
