@@ -9,6 +9,23 @@ this package implements tool surface **v1**.
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-07
+
+### Changed
+- `approve_order`: approving a held order now sends it to production in the same call (an
+  internal platform ticket, ships with the matching platform change). For providers with a draft
+  step (Printful, Printify) the platform used to stop at a provider DRAFT while answering
+  `auto_submitted: true`, so nothing printed until someone also called `confirm_order`. Now
+  `auto_submitted` is true only when the provider is making the order, and the tool passes through
+  `in_production`, `provider_status` and `order_status`. When the order stops at a draft it says so:
+  `next_step_code: confirm` (sending to production failed; `confirm_error` says why; call
+  `confirm_order`, which works right away) or `next_step_code: resolve_provider_hold` (the provider
+  needs the merchant first; `error_code` + `hold_details`).
+- `submit_order_to_fulfillment` and `confirm_order` descriptions: a submit makes a DRAFT, confirm
+  sends it to production, and a successful approve needs no confirm.
+- Description changes reset claude.ai Always-allow for `approve_order`,
+  `submit_order_to_fulfillment` and `confirm_order` on release.
+
 ## [0.26.0] - 2026-12-02
 
 ### Dependencies
