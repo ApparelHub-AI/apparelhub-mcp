@@ -293,6 +293,8 @@ describe('check_fulfillment_issue', () => {
     });
     expect(res.guidance).toContain('summary_text');
     expect(res.guidance).toContain('copy-paste');
+    expect(res.guidance).toContain('form_details');
+    expect(res.guidance).toContain('provider_reason');
   });
 
   it('include_report=false omits the query param and returns no provider_report/guidance', async () => {
@@ -499,5 +501,24 @@ describe('claim deadlines and the ready-to-paste report (an internal platform ti
       provider_reason: 'Shipping issues', form_details: 'Lost in transit. Tracking trk-1.',
       claim_deadline: '2026-12-06T04:49:08Z',
     });
+  });
+});
+
+describe('reading the claim window (review follow-up)', () => {
+  it('list items carry claim_deadline_basis next to claim_deadline', async () => {
+    const { api } = apiOk({ issues: [{ uuid: 'i1', status: 'open', claim_deadline: null,
+                                       claim_deadline_basis: 'no_estimate' }], total: 1 });
+    const res = (await listFulfillmentIssues.handler({}, fakeContext(api))) as any;
+    const first = (res.issues ?? res.items ?? [])[0];
+    expect(first.claim_deadline_basis).toBe('no_estimate');
+  });
+
+  it('the issue tools explain a null deadline and which text goes in which form field', () => {
+    for (const t of [checkFulfillmentIssue, listFulfillmentIssues]) {
+      expect(t.description).toContain('no_estimate');
+      expect(t.description).toContain('not_delivered');
+    }
+    expect(checkFulfillmentIssue.description).toContain('form_details');
+    expect(checkFulfillmentIssue.description).toContain('provider_reason');
   });
 });

@@ -76,16 +76,30 @@ const workspaceField = z
   .optional()
   .describe('Workspace uuid to scope to (agency accounts). Omit for the Default workspace.');
 
+const CLAIM_WINDOW_NOTE =
+  'claim_deadline is the last day the provider accepts the report. claim_deadline_basis says what ' +
+  'it counts from: estimated_delivery (a lost package: estimated delivery + 30 days), delivery ' +
+  '(anything else: delivery + 30 days), not_delivered (the window starts at delivery: record the ' +
+  'issue now, file it after delivery; claim_deadline is null), or no_estimate (a lost package with ' +
+  'no estimated delivery date: claim_deadline is null because there is no date to count from, so ' +
+  'tell the merchant to file promptly). reminder_at is when the merchant is reminded.';
+
 const REPORT_NEXT_STEP =
-  'Get the provider-ready report with check_fulfillment_issue (include_report) or file it via ' +
-  "resolve_fulfillment_issue (action='submit_upstream') — providers accept problem reports only " +
-  'in their own dashboard, within 30 days of delivery. Attach photo evidence in the ApparelHub ' +
-  'UI (evidence upload needs multipart, not available via this tool).';
+  'Get the provider-ready report with check_fulfillment_issue (include_report), then file it on ' +
+  "the provider's own page and record it via resolve_fulfillment_issue (action='submit_upstream'). " +
+  'Providers accept problem reports only in their own dashboard, within the claim window ' +
+  '(claim_deadline: 30 days from delivery, or from the estimated delivery for a lost package). For damaged, wrong or misprinted items, attach photo evidence in the ' +
+  'ApparelHub UI (evidence upload needs multipart, not available via this tool); a lost package ' +
+  'needs no photos.';
 
 const REPORT_GUIDANCE =
-  "provider_report.summary_text is copy-paste-ready for the provider's problem-report form — " +
-  'open provider_report.dashboard_url and paste it there (providers accept problem reports only ' +
-  'in their own dashboard). Evidence files must be re-uploaded on the provider form.';
+  'Open provider_report.dashboard_url (the provider accepts problem reports only in its own ' +
+  "dashboard). On the provider's form, choose provider_report.provider_reason as the reason and " +
+  'paste provider_report.form_details (at most 400 characters) into the details box; ' +
+  'summary_text is the fuller, copy-paste record to keep or send. You can prepare everything up ' +
+  'to the final submit; after the merchant files, record it with resolve_fulfillment_issue ' +
+  "(action='submit_upstream', with the provider's claim reference). Evidence files must be " +
+  're-uploaded on the provider form.';
 
 // ---------------------------------------------------------------------------
 // Shared mappers
@@ -157,6 +171,7 @@ function mapIssueListItem(raw: unknown): Record<string, unknown> {
     provider_claim_ref: str(raw, 'provider_claim_ref'),
     days_remaining: num(isRecord(raw) ? raw.eligibility : undefined, 'days_remaining'),
     claim_deadline: str(raw, 'claim_deadline'),
+    claim_deadline_basis: str(raw, 'claim_deadline_basis'),
     is_open: bool(raw, 'is_open'),
     created: str(raw, 'created', 'created_at'),
   });
@@ -268,7 +283,8 @@ export const reportFulfillmentIssue = defineTool({
   description:
     'Report a post-sale fulfillment issue (defect) on an order: the item does not match the ' +
     'approved mockup, poor print quality, damaged in transit, wrong/missing item, late or lost. ' +
-    'Creates a tracked issue and computes the provider report window (30 days from delivery). ' +
+    'Creates a tracked issue and computes the provider claim window (30 days from delivery; for a ' +
+    'lost package, 30 days from the estimated delivery). ' +
     'Follow up with check_fulfillment_issue for the provider-ready problem report and ' +
     'resolve_fulfillment_issue to file/close it or create a replacement order.',
   inputSchema: z.object({
@@ -351,7 +367,10 @@ export const listFulfillmentIssues = defineTool({
   description:
     "List fulfillment issues. With order_uuid: that order's issues plus its report-window " +
     "eligibility. Without: the workspace-wide issues inbox, filterable by status ('open_any' = " +
-    'open + filed upstream) and store, with limit/offset paging. Read-only.',
+    'open + filed upstream) and store, with limit/offset paging. Each issue carries claim_deadline ' +
+    'and claim_deadline_basis. ' +
+    CLAIM_WINDOW_NOTE +
+    ' Read-only.',
   inputSchema: z.object({
     order_uuid: z
       .string()
@@ -410,7 +429,11 @@ export const checkFulfillmentIssue = defineTool({
     'Fetch one fulfillment issue in full (affected items, evidence attachments, provider claim ' +
     'tracking, resolution) and, by default, the provider-ready problem report: a copy-paste ' +
     'summary_text plus the provider dashboard deep-link where the report must be filed ' +
-    '(Printful/Printify accept problem reports only in their own dashboards). Read-only.',
+    '(Printful/Printify accept problem reports only in their own dashboards). The report also ' +
+    "gives provider_reason (the reason to pick on the provider's form) and form_details (at most " +
+    '400 characters, to paste into its details box; summary_text is the fuller record). ' +
+    CLAIM_WINDOW_NOTE +
+    ' Read-only.',
   inputSchema: z.object({
     issue_uuid: z.string().min(1).describe('The issue uuid (from list_fulfillment_issues).'),
     include_report: z

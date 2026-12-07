@@ -467,3 +467,11 @@ describe('packages, reprints and channel status (internal platform tickets)', ()
     expect(new URL(rec2.calls[0].url).searchParams.has('channel_mismatch')).toBe(false);
   });
 });
+
+describe('order tool descriptions (review follow-up)', () => {
+  it('get_order_details names both places the lost-package issue uuid appears, and the plain state words', () => {
+    expect(getOrderDetails.description).toContain('needs_attention.issue_uuid');
+    expect(getOrderDetails.description).toContain('stuck.issue_uuid');
+    expect(getOrderDetails.description).toContain('No delivery update yet');
+  });
+});
