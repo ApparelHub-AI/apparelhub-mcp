@@ -370,7 +370,8 @@ export const listMyProducts = defineTool({
 // ---------------------------------------------------------------------------
 
 function mapOrderItem(raw: unknown): Record<string, unknown> {
-  return {
+  const out: Record<string, unknown> = {
+    order_item_id: num(raw, 'id', 'order_item_id'),
     product_name: str(raw, 'product_name', 'name'),
     quantity: num(raw, 'quantity', 'qty'),
     sku: str(raw, 'sku'),
@@ -378,14 +379,30 @@ function mapOrderItem(raw: unknown): Record<string, unknown> {
     // (order lines have no uuid of their own).
     product_variant_id: str(raw, 'product_variant_id'),
   };
+  // Which package the item travels in, and whether that package was delivered
+  // (null when the provider gives no delivery signal).
+  const pkg = str(raw, 'package_id');
+  if (pkg) out.package_id = pkg;
+  if (isRecord(raw) && typeof raw.delivered === 'boolean') out.delivered = raw.delivered;
+  return out;
 }
 
 function mapShipment(raw: unknown): Record<string, unknown> {
-  return {
+  // One entry per physical PACKAGE, with the items in it and its delivery state.
+  const out: Record<string, unknown> = {
+    package_id: str(raw, 'package_id'),
     carrier: str(raw, 'carrier'),
     tracking_number: str(raw, 'tracking_number', 'tracking'),
+    tracking_url: str(raw, 'tracking_url'),
     status: str(raw, 'status'),
+    state: str(raw, 'state'),
+    estimated_delivery: str(raw, 'estimated_delivery') || undefined,
+    delivered_at: str(raw, 'delivered_at'),
   };
+  if (!isRecord(raw)) return out;
+  if (isRecord(raw.stuck)) out.stuck = raw.stuck;
+  if (Array.isArray(raw.items)) out.items = raw.items;
+  return out;
 }
 
 /**
@@ -462,13 +479,20 @@ function mapOrderDetail(raw: unknown): Record<string, unknown> {
   // `checkout_split.profit` is the whole checkout's. Passed through untouched.
   const split = isRecord(raw) ? raw.checkout_split : undefined;
   if (isRecord(split)) out.checkout_split = split;
+  // Packages delivered so far, reprints the provider created, and the sales channel's
+  // order status (what it says, what it should say, why). Passed through untouched.
+  if (isRecord(raw)) {
+    if (isRecord(raw.delivery_summary)) out.delivery_summary = raw.delivery_summary;
+    if (Array.isArray(raw.reprints) && raw.reprints.length) out.reprints = raw.reprints;
+    if (isRecord(raw.channel_status)) out.channel_status = raw.channel_status;
+  }
   return out;
 }
 
 export const listMyOrders = defineTool({
   name: 'list_my_orders',
   description:
-    "List the merchant's recent orders across channels. An order with `fulfilled_by: 'merchant'` is for the merchant's own products (brought in from their sales channel, not made in ApparelHub): their store fulfils it, ApparelHub only records it, and approve / submit / confirm / cancel / hold / record-payment refuse it with `fulfilled_by_merchant`; tell the user to act on it in their store. An order carrying `hold_details` with code 'destination_unsupported' is going to a country its fulfillment provider cannot deliver to: it was not sent for printing and the merchant was not charged. Open it with get_order_details and follow that tool's guidance. Pass fulfilled_by to list only those ('merchant') or only ApparelHub-fulfilled orders ('apparelhub'). An order carrying `needs_attention` is one the merchant must act on (the fulfillment provider failed or cancelled it, the buyer cancelled after production started, it was paid but never sent to production, the sales channel's ship-by deadline is close or missed, or the channel refused the tracking): always tell the user about those, with the `message`. `ship_by_at` is the channel's ship-by deadline (UTC) when it has one. Read-only.",
+    "List the merchant's recent orders across channels. An order with `fulfilled_by: 'merchant'` is for the merchant's own products (brought in from their sales channel, not made in ApparelHub): their store fulfils it, ApparelHub only records it, and approve / submit / confirm / cancel / hold / record-payment refuse it with `fulfilled_by_merchant`; tell the user to act on it in their store. An order carrying `hold_details` with code 'destination_unsupported' is going to a country its fulfillment provider cannot deliver to: it was not sent for printing and the merchant was not charged. Open it with get_order_details and follow that tool's guidance. Pass fulfilled_by to list only those ('merchant') or only ApparelHub-fulfilled orders ('apparelhub'). An order carrying `needs_attention` is one the merchant must act on (the fulfillment provider failed or cancelled it, the buyer cancelled after production started, it was paid but never sent to production, the sales channel's ship-by deadline is close or missed, the channel refused the tracking, a package looks lost in transit, or the channel shows the order completed before delivery): always tell the user about those, with the `message`. Pass channel_mismatch=true to find orders whose sales channel shows the wrong status. `ship_by_at` is the channel's ship-by deadline (UTC) when it has one. Read-only.",
   inputSchema: z.object({
     status: z
       .enum(['pending', 'in_production', 'shipped', 'delivered', 'cancelled'])
@@ -479,6 +503,10 @@ export const listMyOrders = defineTool({
       .enum(['merchant', 'apparelhub'])
       .optional()
       .describe("'merchant' = orders for the merchant's own products, fulfilled by their store; 'apparelhub' = orders ApparelHub fulfils. Omit for both."),
+    channel_mismatch: z
+      .boolean()
+      .optional()
+      .describe('true = only orders whose sales channel shows the wrong order status: still processing though every item is delivered, or completed before everything was delivered.'),
     limit: z.number().int().positive().max(100).optional(),
     workspace: z.string().optional(),
   }),
@@ -489,6 +517,7 @@ export const listMyOrders = defineTool({
         status: input.status,
         store_uuid: input.store_uuid,
         fulfilled_by: input.fulfilled_by,
+        channel_mismatch: input.channel_mismatch ? 'true' : undefined,
         since: input.since,
         limit: input.limit,
       },
@@ -503,7 +532,7 @@ export const listMyOrders = defineTool({
 export const getOrderDetails = defineTool({
   name: 'get_order_details',
   description:
-    'Full detail for one order: line items, payment + fulfillment status, shipments/tracking, and `ship_by_at` (the sales channel\'s ship-by deadline, UTC) when the channel has one. If `needs_attention` is present the order will not complete on its own; tell the user its `title` and `message`. When its `kind` is `provider_failed`, `reason` is the provider\'s own words (e.g. "No payment method added") and the order reads `fulfillment_status` cancelled with `status` failed: not an ordinary cancellation. If `recovery_action` is `resubmit_to_fulfillment`, have the merchant fix the cause on their provider account, then call submit_order_to_fulfillment (or confirm_order) on this SAME order; it re-confirms the existing provider order, never a second one, so nothing is charged twice. If `recovery_action` is null nothing at the provider can be resubmitted and a new order is needed. An order the merchant cancelled after a provider failure has `needs_attention` null and cannot be resubmitted. `cost` and `profit` are this order\'s own figures once the provider has priced it. If `checkout_split` is present, the buyer\'s checkout was split into `checkout_split.order_count` orders across the merchant\'s stores and this order holds only its share: when asked how the sale did, report `checkout_split.profit` (the whole checkout), and never add it up across the orders in the split. If `hold_details.code` is `destination_unsupported`, the order is going to `hold_details.country`, which its provider (`hold_details.provider_name`, delivering only to `hold_details.ships_to`) cannot reach, so it was never sent for printing and the provider has not charged the merchant. Tell the user `hold_details.message`. If `hold_details.suggested_reroute` is set, offer to move the order to that product with reroute_order; if it is null, no move is allowed and the merchant should cancel the order and refund the customer on their storefront. The held lines are the items whose product_variant_id is in `hold_details.product_variant_ids`. Read-only.',
+    'Full detail for one order: line items, payment + fulfillment status, shipments/tracking, and `ship_by_at` (the sales channel\'s ship-by deadline, UTC) when the channel has one. If `needs_attention` is present the order will not complete on its own; tell the user its `title` and `message`. When its `kind` is `provider_failed`, `reason` is the provider\'s own words (e.g. "No payment method added") and the order reads `fulfillment_status` cancelled with `status` failed: not an ordinary cancellation. If `recovery_action` is `resubmit_to_fulfillment`, have the merchant fix the cause on their provider account, then call submit_order_to_fulfillment (or confirm_order) on this SAME order; it re-confirms the existing provider order, never a second one, so nothing is charged twice. If `recovery_action` is null nothing at the provider can be resubmitted and a new order is needed. An order the merchant cancelled after a provider failure has `needs_attention` null and cannot be resubmitted. `cost` and `profit` are this order\'s own figures once the provider has priced it. If `checkout_split` is present, the buyer\'s checkout was split into `checkout_split.order_count` orders across the merchant\'s stores and this order holds only its share: when asked how the sale did, report `checkout_split.profit` (the whole checkout), and never add it up across the orders in the split. If `hold_details.code` is `destination_unsupported`, the order is going to `hold_details.country`, which its provider (`hold_details.provider_name`, delivering only to `hold_details.ships_to`) cannot reach, so it was never sent for printing and the provider has not charged the merchant. Tell the user `hold_details.message`. If `hold_details.suggested_reroute` is set, offer to move the order to that product with reroute_order; if it is null, no move is allowed and the merchant should cancel the order and refund the customer on their storefront. The held lines are the items whose product_variant_id is in `hold_details.product_variant_ids`. `shipments` lists one entry per physical PACKAGE with its `items` and `state` (label_created = the carrier never scanned it; in_transit; delivered; exception; not_moving; unknown = the provider gives no signal, never read it as lost); `delivery_summary` counts them. A package with `stuck` set (needs_attention kind `stuck_in_transit`) looks lost: a lost_in_transit fulfillment issue was opened for it (`stuck.issue_uuid`); open it with check_fulfillment_issue to get the claim deadline and the ready-to-paste report. `reprints` lists reprints the provider created for this order and how far each has got. `channel_status` is the sales channel\'s order status: `current` (what the channel shows), `desired` (completed only when every item in the checkout is delivered) and `reason`; `mismatch` true means the channel shows completed too early, which is never reverted automatically. Read-only.',
   inputSchema: z.object({
     order_uuid: z.string().min(1).describe('The order uuid (from list_my_orders).'),
     workspace: z.string().optional(),

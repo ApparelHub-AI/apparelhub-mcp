@@ -419,3 +419,51 @@ describe('list_my_products search filters for real', () => {
     expect(listMyDesigns.inputSchema.shape.search.description).not.toContain('where supported');
   });
 });
+
+describe('packages, reprints and channel status (internal platform tickets)', () => {
+  const pkg = {
+    package_id: 'trk-1', carrier: 'UPS', tracking_number: 'trk-1', tracking_url: 'https://t.example/1',
+    state: 'label_created', delivery_state: 'in_transit', estimated_delivery: '2026-11-06T04:49:08Z',
+    delivered_at: null,
+    stuck: { reason: 'no_carrier_movement', signal: 'carrier_never_scanned', since: '2026-10-30T19:33:21Z', issue_uuid: 'i1' },
+    items: [{ order_item_id: 1, name: 'Tee', quantity: 1, delivered: false }],
+  };
+
+  it('get_order_details passes packages, items, delivery_summary, reprints and channel_status through', async () => {
+    const raw = {
+      order: {
+        uuid: 'o9',
+        shipments: [pkg],
+        items: [{ id: 1, name: 'Tee', quantity: 1, package_id: 'trk-1', delivered: false }],
+        delivery_summary: { packages: 2, delivered: 1, in_transit: 1, unknown: 0, delivered_at: null },
+        reprints: [{ provider_order_id: 'r1', stage: 'created', order_item_ids: [1], tracking: [] }],
+        channel_status: { current: 'completed', desired: 'processing', reason: 'x', checked_at: null, mismatch: true },
+      },
+    };
+    const res = (await getOrderDetails.handler({ order_uuid: 'o9' }, fakeContext(apiReturning(raw)))) as any;
+    const s = res.order.shipments[0];
+    expect(s).toMatchObject({ package_id: 'trk-1', state: 'label_created', tracking_url: 'https://t.example/1' });
+    expect(s.stuck.issue_uuid).toBe('i1');
+    expect(s.items).toEqual(pkg.items);
+    expect(res.order.items[0]).toMatchObject({ order_item_id: 1, package_id: 'trk-1', delivered: false });
+    expect(res.order.delivery_summary.delivered).toBe(1);
+    expect(res.order.reprints[0].stage).toBe('created');
+    expect(res.order.channel_status.mismatch).toBe(true);
+  });
+
+  it('omits what the order does not have', async () => {
+    const raw = { order: { uuid: 'o9', reprints: [] } };
+    const res = (await getOrderDetails.handler({ order_uuid: 'o9' }, fakeContext(apiReturning(raw)))) as any;
+    expect('reprints' in res.order).toBe(false);
+    expect('channel_status' in res.order).toBe(false);
+  });
+
+  it('forwards channel_mismatch=true, and nothing when not asked', async () => {
+    const { api, calls } = apiRecording({ orders: [] });
+    await listMyOrders.handler({ channel_mismatch: true }, fakeContext(api));
+    expect(new URL(calls[0].url).searchParams.get('channel_mismatch')).toBe('true');
+    const rec2 = apiRecording({ orders: [] });
+    await listMyOrders.handler({}, fakeContext(rec2.api));
+    expect(new URL(rec2.calls[0].url).searchParams.has('channel_mismatch')).toBe(false);
+  });
+});

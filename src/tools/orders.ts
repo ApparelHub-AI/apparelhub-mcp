@@ -339,7 +339,7 @@ export const checkOrderStatus = defineTool({
 export const reconcileOrder = defineTool({
   name: 'reconcile_order',
   description:
-    'Reconcile a sales-channel order with the channel it came from: pull payment / cancellation FROM the channel and push fulfillment status + tracking TO it. Only sales-channel orders can be reconciled (native orders return reconcilable=false). Use to re-sync an order that drifted (e.g. tracking not relayed to the storefront).',
+    'Reconcile a sales-channel order with the channel it came from: pull payment / cancellation FROM the channel and push fulfillment status + tracking TO it. Only sales-channel orders can be reconciled (native orders return reconcilable=false). Use to re-sync an order that drifted (e.g. tracking not relayed to the storefront). It also decides the channel ORDER STATUS for the whole checkout (completed only when every item is delivered) and reports it as a `channel_status` change: applied=true only when it set the order completed. It never reopens a completed order; a premature completion comes back as detail.action=mismatch for the user to handle.',
   inputSchema: orderInput,
   annotations: { idempotentHint: true, openWorldHint: true },
   handler: async (input, ctx) => {

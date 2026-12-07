@@ -110,6 +110,15 @@ function mapEligibility(raw: unknown): Record<string, unknown> | undefined {
     days_remaining: num(raw, 'days_remaining'),
     is_within_window: bool(raw, 'is_within_window'),
     basis: str(raw, 'basis'),
+    // The provider's claim window for the would-be report: lost packages count from the
+    // ESTIMATED delivery, everything else from delivery. Known before an issue exists.
+    claim_deadline: str(raw, 'claim_deadline'),
+    claim_deadline_basis: str(raw, 'claim_deadline_basis'),
+    reminder_at: str(raw, 'reminder_at'),
+    closed: bool(raw, 'closed'),
+    dashboard_url: str(raw, 'dashboard_url'),
+    provider_reason: str(raw, 'provider_reason'),
+    lost_in_transit: isRecord(raw.lost_in_transit) ? raw.lost_in_transit : undefined,
   });
 }
 
@@ -147,6 +156,7 @@ function mapIssueListItem(raw: unknown): Record<string, unknown> {
     provider_name: str(raw, 'provider_name'),
     provider_claim_ref: str(raw, 'provider_claim_ref'),
     days_remaining: num(isRecord(raw) ? raw.eligibility : undefined, 'days_remaining'),
+    claim_deadline: str(raw, 'claim_deadline'),
     is_open: bool(raw, 'is_open'),
     created: str(raw, 'created', 'created_at'),
   });
@@ -174,6 +184,15 @@ function mapIssueDetail(raw: unknown): Record<string, unknown> {
     provider_claim_ref: str(raw, 'provider_claim_ref'),
     provider_claim_status: str(raw, 'provider_claim_status'),
     report_deadline: str(raw, 'report_deadline'),
+    claim_deadline: str(raw, 'claim_deadline'),
+    claim_deadline_basis: str(raw, 'claim_deadline_basis'),
+    reminder_at: str(raw, 'reminder_at'),
+    dashboard_url: str(raw, 'dashboard_url'),
+    provider_reason: str(raw, 'provider_reason'),
+    // System-opened issues (a package stuck in transit): whether the merchant was alerted,
+    // and why not (alerts go out only while the provider's claim window is open).
+    notified: bool(raw, 'notified'),
+    notify_skipped_reason: str(raw, 'notify_skipped_reason'),
     eligibility: mapEligibility(isRecord(raw) ? raw.eligibility : undefined),
     replacement_order_uuid: str(raw, 'replacement_order_uuid'),
     submitted_at: str(raw, 'submitted_at'),
@@ -192,6 +211,12 @@ function mapProviderReport(raw: unknown): Record<string, unknown> {
   return compact({
     provider: str(raw, 'provider', 'provider_name'),
     dashboard_url: str(raw, 'dashboard_url'),
+    // The reason to pick on the provider's own form (e.g. Printify "Shipping issues"), and a
+    // ready-to-paste text for its details box (max 400 characters).
+    provider_reason: str(raw, 'provider_reason'),
+    form_details: str(raw, 'form_details'),
+    claim_deadline: str(raw, 'claim_deadline'),
+    claim_deadline_basis: str(raw, 'claim_deadline_basis'),
     summary_text: str(raw, 'summary_text'),
     evidence_count: num(raw, 'evidence_count'),
     warnings: asArray(isRecord(raw) ? raw.warnings : undefined),
