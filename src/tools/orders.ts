@@ -324,7 +324,7 @@ export const removeOrderItem = defineTool({
 export const checkOrderStatus = defineTool({
   name: 'check_order_status',
   description:
-    'Poll the fulfillment provider for the latest status of an order and update it locally (including any design-approval holds). Read-mostly refresh, safe to call repeatedly. Use to see whether an order has shipped or is on hold at the provider. A result with `status` `cancelled` and `provider_status` `failed` is a PROVIDER-FAILED order: terminal on its own and no longer polled, but recoverable. Do not keep polling it; call get_order_details and read `needs_attention` (`reason`, `recovery_action`), then follow its guidance (fix the cause on the provider account, resubmit the SAME order with submit_order_to_fulfillment or confirm_order). A refresh never flips such an order back to on hold.',
+    'Poll the fulfillment provider for the latest status of an order and update it locally (including any design-approval holds). Read-mostly refresh, safe to call repeatedly. Use to see whether an order has shipped or is on hold at the provider. A result with `status` `cancelled` and `provider_status` `failed` is a PROVIDER-FAILED order: terminal on its own and no longer polled, but recoverable. Do not keep polling it; call get_order_details and read `needs_attention` (`reason`, `recovery_action`), then follow its guidance (fix the cause on the provider account, resubmit the SAME order with submit_order_to_fulfillment or confirm_order). A refresh never flips such an order back to on hold. This returns the order-level status only: for each package (what is in it, whether it was delivered, and whether one looks lost in transit) call get_order_details.',
   inputSchema: orderInput,
   annotations: { idempotentHint: true, openWorldHint: true },
   handler: async (input, ctx) => {
@@ -339,7 +339,7 @@ export const checkOrderStatus = defineTool({
 export const reconcileOrder = defineTool({
   name: 'reconcile_order',
   description:
-    'Reconcile a sales-channel order with the channel it came from: pull payment / cancellation FROM the channel and push fulfillment status + tracking TO it. Only sales-channel orders can be reconciled (native orders return reconcilable=false). Use to re-sync an order that drifted (e.g. tracking not relayed to the storefront).',
+    'Reconcile a sales-channel order with the channel it came from: pull payment / cancellation FROM the channel and push fulfillment status + tracking TO it. Only sales-channel orders can be reconciled (native orders return reconcilable=false). Use to re-sync an order that drifted (e.g. tracking not relayed to the storefront). It also decides the channel ORDER STATUS for the whole checkout (completed only when every item is delivered) and reports it as a `channel_status` change: applied=true only when it set the order completed. It never reopens a completed order; a premature completion comes back as detail.action=mismatch for the user to handle.',
   inputSchema: orderInput,
   annotations: { idempotentHint: true, openWorldHint: true },
   handler: async (input, ctx) => {

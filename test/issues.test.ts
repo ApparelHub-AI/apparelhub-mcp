@@ -293,6 +293,8 @@ describe('check_fulfillment_issue', () => {
     });
     expect(res.guidance).toContain('summary_text');
     expect(res.guidance).toContain('copy-paste');
+    expect(res.guidance).toContain('form_details');
+    expect(res.guidance).toContain('provider_reason');
   });
 
   it('include_report=false omits the query param and returns no provider_report/guidance', async () => {
@@ -469,5 +471,54 @@ describe('resolve_fulfillment_issue — create_replacement', () => {
       code: 'conflict',
       suggestion: expect.stringContaining('check_fulfillment_issue'),
     });
+  });
+});
+
+describe('claim deadlines and the ready-to-paste report (an internal platform ticket)', () => {
+  it('check_fulfillment_issue carries the claim window, deep link, form reason and form_details', async () => {
+    const { api } = apiOk({
+      issue: {
+        uuid: 'i1', order_uuid: 'o1', status: 'open', category: 'lost_in_transit', source: 'system',
+        claim_deadline: '2026-12-06T04:49:08Z', claim_deadline_basis: 'estimated_delivery',
+        reminder_at: '2026-11-29T04:49:08Z', dashboard_url: 'https://provider.example/order/1',
+        provider_reason: 'Shipping issues', notified: false,
+        notify_skipped_reason: 'Claim window closed on Dec 6, 2026, so not notified',
+        provider_report: {
+          provider: 'Printify', dashboard_url: 'https://provider.example/order/1',
+          provider_reason: 'Shipping issues', form_details: 'Lost in transit. Tracking trk-1.',
+          claim_deadline: '2026-12-06T04:49:08Z', claim_deadline_basis: 'estimated_delivery',
+          summary_text: 's', evidence_count: 0,
+        },
+      },
+    });
+    const res = (await checkFulfillmentIssue.handler({ issue_uuid: 'i1' }, fakeContext(api))) as any;
+    expect(res).toMatchObject({
+      claim_deadline: '2026-12-06T04:49:08Z', claim_deadline_basis: 'estimated_delivery',
+      reminder_at: '2026-11-29T04:49:08Z', provider_reason: 'Shipping issues',
+      notified: false, notify_skipped_reason: 'Claim window closed on Dec 6, 2026, so not notified',
+    });
+    expect(res.provider_report).toMatchObject({
+      provider_reason: 'Shipping issues', form_details: 'Lost in transit. Tracking trk-1.',
+      claim_deadline: '2026-12-06T04:49:08Z',
+    });
+  });
+});
+
+describe('reading the claim window (review follow-up)', () => {
+  it('list items carry claim_deadline_basis next to claim_deadline', async () => {
+    const { api } = apiOk({ issues: [{ uuid: 'i1', status: 'open', claim_deadline: null,
+                                       claim_deadline_basis: 'no_estimate' }], total: 1 });
+    const res = (await listFulfillmentIssues.handler({}, fakeContext(api))) as any;
+    const first = (res.issues ?? res.items ?? [])[0];
+    expect(first.claim_deadline_basis).toBe('no_estimate');
+  });
+
+  it('the issue tools explain a null deadline and which text goes in which form field', () => {
+    for (const t of [checkFulfillmentIssue, listFulfillmentIssues]) {
+      expect(t.description).toContain('no_estimate');
+      expect(t.description).toContain('not_delivered');
+    }
+    expect(checkFulfillmentIssue.description).toContain('form_details');
+    expect(checkFulfillmentIssue.description).toContain('provider_reason');
   });
 });
