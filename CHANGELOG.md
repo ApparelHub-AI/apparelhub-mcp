@@ -9,6 +9,27 @@ this package implements tool surface **v1**.
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-09
+
+### Added
+- `get_order_details`: shipments are physical **packages** with their `items`, a `state`
+  (label_created / in_transit / delivered / exception / not_moving / unknown), `stuck`, `tracking_url`,
+  `estimated_delivery`, `delivered_at`; items carry `package_id` + `delivered`; the order passes through
+  `delivery_summary`, `reprints` and `channel_status` (current / desired / reason / mismatch).
+- `list_my_orders`: `channel_mismatch` filter (orders whose sales channel shows the wrong status).
+- Fulfillment issues: `claim_deadline`, `claim_deadline_basis`, `reminder_at`, `dashboard_url`,
+  `provider_reason`, `notified` / `notify_skipped_reason`; the provider report adds `provider_reason`,
+  `form_details` (at most 400 characters, ready to paste) and the claim deadline.
+
+### Changed
+- Descriptions explain how to read the claim window (including a null deadline), which text goes in which
+  field of the provider's form, both places the lost-package issue uuid appears, and the plain state words
+  the order page uses. `check_order_status` points to `get_order_details` for package state;
+  `reconcile_order` documents the `channel_status` change.
+- Description changes: re-grant claude.ai Always-allow for `get_order_details`, `list_my_orders`,
+  `check_order_status`, `reconcile_order`, `report_fulfillment_issue`, `list_fulfillment_issues` and
+  `check_fulfillment_issue` after updating.
+
 ## [0.27.1] - 2026-12-09
 
 ### Changed
