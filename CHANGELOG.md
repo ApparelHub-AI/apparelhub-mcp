@@ -9,6 +9,14 @@ this package implements tool surface **v1**.
 
 ## [Unreleased]
 
+## [0.27.1] - 2026-12-09
+
+### Changed
+- `generate_image`: when keeping a brand brief, send `prompt_improvement.cleaned_brief` (the brief
+  rewritten as artwork, with garment and product words removed). A brief that describes the shirt,
+  sent as written, came back as pictures of shirts. Also documents `print_ready.garment_prompt`.
+- Description change: re-grant claude.ai Always-allow for `generate_image` after updating.
+
 ## [0.27.0] - 2026-12-07
 
 ### Changed
