@@ -106,6 +106,60 @@ describe('approve_order', () => {
     expect(res.next_step).toContain('NOT sent to production');
   });
 
+  // A provider DRAFT is not production: approve must never read as done while
+  // the provider holds a draft that nothing will print.
+  it('passes in_production + provider_status through on a clean approve', async () => {
+    const { api } = apiFrom([
+      { status: 'submitted', order_status: 'pending', auto_submitted: true, in_production: true, provider_status: 'pending' },
+    ]);
+    const res = (await approveOrder.handler({ order_uuid: 'o1' }, fakeContext(api))) as any;
+    expect(res.auto_submitted).toBe(true);
+    expect(res.in_production).toBe(true);
+    expect(res.provider_status).toBe('pending');
+    expect(res.next_step).toBeUndefined();
+  });
+
+  it('a draft whose confirm failed tells the agent to call confirm_order', async () => {
+    const { api } = apiFrom([
+      {
+        status: 'pending',
+        order_status: 'draft',
+        auto_submitted: false,
+        in_production: false,
+        provider_status: 'draft',
+        next_step: 'confirm',
+        confirm_error: 'The provider timed out.',
+      },
+    ]);
+    const res = (await approveOrder.handler({ order_uuid: 'o1' }, fakeContext(api))) as any;
+    expect(res.auto_submitted).toBe(false);
+    expect(res.provider_status).toBe('draft');
+    expect(res.next_step_code).toBe('confirm');
+    expect(res.confirm_error).toBe('The provider timed out.');
+    expect(res.next_step).toContain('confirm_order');
+    expect(res.next_step).toContain('NOT printing');
+  });
+
+  it('a provider hold on confirm carries hold_details and the fix-then-confirm step', async () => {
+    const { api } = apiFrom([
+      {
+        auto_submitted: false,
+        next_step: 'resolve_provider_hold',
+        error_code: 'payment_declined',
+        hold_details: { code: 'payment_declined', message: 'Card declined.' },
+      },
+    ]);
+    const res = (await approveOrder.handler({ order_uuid: 'o1' }, fakeContext(api))) as any;
+    expect(res.next_step_code).toBe('resolve_provider_hold');
+    expect(res.error_code).toBe('payment_declined');
+    expect(res.hold_details).toMatchObject({ code: 'payment_declined' });
+    expect(res.next_step).toContain('confirm_order');
+  });
+
+  it('the description says approve confirms the draft in the same call', () => {
+    expect(approveOrder.description).toContain('confirms the draft in the same call');
+  });
+
   it('passes workspace= through to the request', async () => {
     const { api, calls } = apiFrom([{}]);
     await approveOrder.handler({ order_uuid: 'o1', workspace: 'w1' }, fakeContext(api));

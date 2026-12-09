@@ -110,7 +110,7 @@ export function approveNextStep(kind: unknown): string {
 export const approveOrder = defineTool({
   name: 'approve_order',
   description:
-    'Approve an order that is awaiting approval, releasing it for fulfillment. For sales-channel (webhook) orders this also auto-submits the order to the fulfillment provider (Printful/Printify). ALWAYS check auto_submitted in the result: false means the order is approved but NOT in production, submit_error says why, and submit_error_kind says what to do: address_pending (the channel has not released the address yet; retried hourly), product_unavailable (the provider cannot make a product on the order, e.g. a discontinued garment; an unchanged retry fails the same way, so the product or order line must change first), or other. Follow next_step. Use when an order is held for review and the user wants to let it proceed.',
+    'Approve an order that is awaiting approval and send it to production. For sales-channel (webhook) orders this submits the order to the fulfillment provider AND, for providers with a draft step (Printful/Printify), confirms the draft in the same call, so no separate confirm_order is needed. auto_submitted true (with in_production true) means the provider is making it. ALWAYS check auto_submitted in the result: false means the order is approved but NOT in production. If next_step_code is confirm, a provider draft exists but sending it to production failed (confirm_error says why): call confirm_order on the order, which works right away. If next_step_code is resolve_provider_hold, the provider needs the merchant first (hold_details): have them fix it, then confirm_order. Otherwise the submit itself failed: submit_error says why, and submit_error_kind says what to do: address_pending (the channel has not released the address yet; retried hourly), product_unavailable (the provider cannot make a product on the order, e.g. a discontinued garment; an unchanged retry fails the same way, so the product or order line must change first), or other. Follow next_step. Use when an order is held for review and the user wants to let it proceed.',
   inputSchema: orderInput,
   annotations: { idempotentHint: true, openWorldHint: true },
   handler: async (input, ctx) => {
@@ -120,10 +120,28 @@ export const approveOrder = defineTool({
     });
     const out = actionResult(input.order_uuid, raw);
     if (isRecord(raw) && raw.auto_submitted !== undefined) out.auto_submitted = raw.auto_submitted;
+    if (isRecord(raw)) {
+      for (const k of ['in_production', 'provider_status', 'order_status'] as const) {
+        if (raw[k] !== undefined) out[k] = raw[k];
+      }
+    }
     // Per an internal platform ticket: approve succeeds even when the automatic submit to
     // the provider fails. Dropping the error here is how an agent (and a
     // merchant) believed a paid order was on its way when it was not.
-    if (isRecord(raw) && raw.auto_submitted === false) {
+    // A second ticket: the order can also stop at a provider DRAFT (nothing prints).
+    // The platform then says next_step 'confirm' or 'resolve_provider_hold'.
+    if (isRecord(raw) && raw.auto_submitted === false && raw.next_step === 'confirm') {
+      out.next_step_code = 'confirm';
+      if (raw.confirm_error !== undefined) out.confirm_error = raw.confirm_error;
+      out.next_step =
+        'The order is a DRAFT at the fulfillment provider and is NOT printing: sending it to production failed (confirm_error says why). Tell the user, then call confirm_order on this order; it works right away.';
+    } else if (isRecord(raw) && raw.auto_submitted === false && raw.next_step === 'resolve_provider_hold') {
+      out.next_step_code = 'resolve_provider_hold';
+      if (raw.error_code !== undefined) out.error_code = raw.error_code;
+      if (raw.hold_details !== undefined) out.hold_details = raw.hold_details;
+      out.next_step =
+        'The order is a DRAFT at the fulfillment provider and is NOT printing: the provider needs the merchant first (hold_details says what, e.g. a declined card). Tell the user what to fix on their provider account, then call confirm_order.';
+    } else if (isRecord(raw) && raw.auto_submitted === false) {
       if (raw.submit_error !== undefined) out.submit_error = raw.submit_error;
       if (raw.submit_error_kind !== undefined) out.submit_error_kind = raw.submit_error_kind;
       out.next_step = approveNextStep(raw.submit_error_kind);
@@ -185,7 +203,7 @@ export const cancelOrder = defineTool({
 export const confirmOrder = defineTool({
   name: 'confirm_order',
   description:
-    'Confirm a DRAFT order to send it into production at the fulfillment provider. Only works for orders in "draft" status that have already been submitted to a provider (have a provider order id). Use after submit_order_to_fulfillment on a "prepare, then I confirm" store. Toolbox POD: confirming is what PAYS for the order, charged to the card on the merchant\'s own Toolbox POD account within the spending limit they set when connecting; with no spending limit on, the order waits for the merchant to pay. Once paid it is final (cancellation is usually not possible). If the result carries `hold_details`, the order was NOT confirmed: read get_order_details guidance. Also the recovery for a PROVIDER-FAILED order (get_order_details shows `needs_attention.kind` = `provider_failed` with `recovery_action` = `resubmit_to_fulfillment`): once the merchant has fixed the cause named in `needs_attention.reason` on their provider account, this confirms the SAME provider order again, never a second one, so nothing is charged twice; `resubmitted: true` in the result means it took and polling resumes. If the provider refuses again the tool fails with `provider_refused` carrying the provider\'s reason: do not retry, report it. A `conflict` with `order_already_submitted_to_provider` on a cancelled order means the merchant cancelled it after the failure; it cannot be resubmitted.',
+    'Confirm a DRAFT order to send it into production at the fulfillment provider. Only works for orders in "draft" status that have already been submitted to a provider (have a provider order id). Use after submit_order_to_fulfillment, on a "prepare, then I confirm" store, or when approve_order returned next_step_code confirm / resolve_provider_hold. Not needed after a successful approve_order (auto_submitted true): approve already confirmed it. Toolbox POD: confirming is what PAYS for the order, charged to the card on the merchant\'s own Toolbox POD account within the spending limit they set when connecting; with no spending limit on, the order waits for the merchant to pay. Once paid it is final (cancellation is usually not possible). If the result carries `hold_details`, the order was NOT confirmed: read get_order_details guidance. Also the recovery for a PROVIDER-FAILED order (get_order_details shows `needs_attention.kind` = `provider_failed` with `recovery_action` = `resubmit_to_fulfillment`): once the merchant has fixed the cause named in `needs_attention.reason` on their provider account, this confirms the SAME provider order again, never a second one, so nothing is charged twice; `resubmitted: true` in the result means it took and polling resumes. If the provider refuses again the tool fails with `provider_refused` carrying the provider\'s reason: do not retry, report it. A `conflict` with `order_already_submitted_to_provider` on a cancelled order means the merchant cancelled it after the failure; it cannot be resubmitted.',
   inputSchema: orderInput,
   annotations: { idempotentHint: true, openWorldHint: true },
   handler: async (input, ctx) => {
@@ -206,7 +224,7 @@ export const confirmOrder = defineTool({
 export const submitOrderToFulfillment = defineTool({
   name: 'submit_order_to_fulfillment',
   description:
-    'Manually submit an order to its fulfillment provider (Printful/Printify) as a DRAFT. For sales-channel orders this auto-fetches the recipient from the channel. Use to un-stick a paid order that never got submitted; confirm it afterward with confirm_order if the store requires confirmation. An order going to a country its provider cannot deliver to (see `ships_to`) is refused and stays held with `hold_details` code `destination_unsupported`; resubmitting will not help. Also the recovery for a PROVIDER-FAILED order (`needs_attention.kind` = `provider_failed`, `recovery_action` = `resubmit_to_fulfillment`; the provider already holds the order and refused it, usually billing): once the merchant has fixed the cause in `needs_attention.reason` on their provider account, call this on the SAME order. It re-confirms the existing provider order, never creates a second one, so there is no double charge; the result carries `resubmitted: true` and `provider_external_id`, the order goes back to pending/submitted and polling resumes. If the provider refuses again the tool fails with `provider_refused` and the provider\'s reason: do not retry, report it to the user. An order the merchant cancelled after the failure is not recoverable (`conflict`, `order_already_submitted_to_provider`); only a new order can replace it.',
+    'Manually submit an order to its fulfillment provider (Printful/Printify) as a DRAFT: nothing prints until it is confirmed. For sales-channel orders this auto-fetches the recipient from the channel. Use to un-stick a paid order that never got submitted, then call confirm_order to send the draft to production (the order is recorded as a draft at once, so confirm works right away). To release a HELD order, use approve_order instead: it submits and confirms in one call. An order going to a country its provider cannot deliver to (see `ships_to`) is refused and stays held with `hold_details` code `destination_unsupported`; resubmitting will not help. Also the recovery for a PROVIDER-FAILED order (`needs_attention.kind` = `provider_failed`, `recovery_action` = `resubmit_to_fulfillment`; the provider already holds the order and refused it, usually billing): once the merchant has fixed the cause in `needs_attention.reason` on their provider account, call this on the SAME order. It re-confirms the existing provider order, never creates a second one, so there is no double charge; the result carries `resubmitted: true` and `provider_external_id`, the order goes back to pending/submitted and polling resumes. If the provider refuses again the tool fails with `provider_refused` and the provider\'s reason: do not retry, report it to the user. An order the merchant cancelled after the failure is not recoverable (`conflict`, `order_already_submitted_to_provider`); only a new order can replace it.',
   inputSchema: orderInput,
   annotations: { idempotentHint: true, openWorldHint: true },
   handler: async (input, ctx) => {
