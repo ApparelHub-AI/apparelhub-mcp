@@ -15,29 +15,36 @@ working as the REST API evolves underneath.
 4. Merge, then create a **GitHub Release** for the tag `vX.Y.Z`. That triggers
    `.github/workflows/publish.yml`.
 
-## Publishing (npm)
+## Publishing (npm and the MCP registry)
+Publishing the GitHub Release runs `.github/workflows/publish.yml`, which builds, tests and then:
+1. **Publishes to npm with trusted publishing (GitHub OIDC).** There is no stored npm token: npm
+   trusts this repository and this workflow file (configured on the package's npmjs.com
+   *Settings > Trusted Publisher*), and each run gets a short-lived credential. The package is
+   published with `--provenance`. Renaming `publish.yml` breaks publishing until the trusted
+   publisher entry on npmjs.com is updated to match.
+2. **Lists the release in the official MCP registry**, after npm serves the new version (the
+   registry validates the published tarball, so the step waits up to five minutes for it). It logs
+   in to the registry with GitHub OIDC too.
 
-`publish.yml` runs on a published Release (or manual dispatch). It builds, tests, and then:
+A re-run is safe: if the version is already on npm, the npm step is skipped and the registry step
+still runs.
 
-- **If the `NPM_TOKEN` repo secret is set** → `npm publish --provenance --access public`.
-- **If not** → `npm publish --dry-run` only, and logs a warning. This is the current state: the
-  pipeline is wired but stubbed until credentials are added.
+Verify the release:
+```bash
+gh run list --repo ApparelHub-AI/apparelhub-mcp --workflow "Publish to npm" --limit 1
+npm view @apparelhub/mcp-server version     # the new version
+```
 
-### Enabling real publishing (later)
+## Deploying the hosted server
+The hosted remote server is deployed separately, by hand, after the npm release:
+```bash
+gh workflow run "Deploy hosted MCP server" --repo ApparelHub-AI/apparelhub-mcp --ref main -f environment=dev
+gh workflow run "Deploy hosted MCP server" --repo ApparelHub-AI/apparelhub-mcp --ref main -f environment=production
+```
+Deploy dev first, then production. Each run ends with its own `/healthz` smoke check and fails if
+the server does not answer `{"ok":true}`.
 
-1. Create an npm **automation** access token for an account that can publish to the `@apparelhub`
-   scope.
-2. Add it as the `NPM_TOKEN` repository secret (Settings → Secrets and variables → Actions).
-3. The next published Release will publish for real — no workflow change needed. Provenance uses
-   the workflow's OIDC `id-token: write` permission (already granted).
-
-## Post-public checklist
-
-The repo is private during early access. When it's made public:
-
-- Flip the npm publish on (add `NPM_TOKEN` as above).
-- List the server in the MCP registry / directory for discoverability.
-- Add the MCP install path to the apparelhub.ai `/agents` funnel (and/or a `/mcp` page) alongside
-  the skill (a platform web-app change).
-- Run the public-content scan before the first public tag (no real account data anywhere — names,
-  uuids, store URLs; use generic placeholders like `your-store`, `Acme`, `<uuid>`).
+## After a release that changes a tool's description or schema
+Clients such as claude.ai reset a per-tool "Always allow" choice when that tool's description or
+input schema changes. List those tools in the CHANGELOG entry, and re-grant them after the hosted
+deploy.
