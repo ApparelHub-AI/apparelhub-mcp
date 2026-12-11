@@ -69,6 +69,7 @@ Mutating tools **default to a dry run**; applying only takes safe actions.
 
 | Tool | Summary |
 |---|---|
+| `create_order` | Create a `product` order (made and shipped by the provider; needs `recipient`, variant items and `user_confirmed: true` after `estimate_order_costs`) or a `manual` bookkeeping-only record that is never fulfilled. |
 | `approve_order` / `unapprove_order` | Approve an order for fulfillment, or reverse that. |
 | `hold_order` | Put an order on hold (optional reason). |
 | `cancel_order` | Cancel an order (also cancels the provider draft where possible). Destructive. |

@@ -191,7 +191,8 @@ your agent for the authoritative live schemas.
 - **Product** — `ship_product`, `update_product`, `delete_product`, `unsync_from_channel`,
   `diagnose_tiktok_listings`, and split primitives `create_product`, `add_variants`,
   `sync_to_fulfillment`, `sync_to_channel`.
-- **Orders** — lifecycle (`approve_order`, `unapprove_order`, `hold_order`, `cancel_order`,
+- **Orders** — `create_order` (a `product` order made and shipped by the provider, or a
+  bookkeeping-only `manual` record), lifecycle (`approve_order`, `unapprove_order`, `hold_order`, `cancel_order`,
   `confirm_order`, `submit_order_to_fulfillment`, `check_order_status`, `reconcile_order`,
   `reroute_order` for an order held because its provider cannot deliver to the address),
   draft edits (`add_order_item`, `remove_order_item`), and design-approval holds
