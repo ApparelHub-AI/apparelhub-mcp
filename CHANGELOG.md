@@ -9,6 +9,8 @@ this package implements tool surface **v1**.
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-11
+
 ### Added
 - `create_order`: create an order with the fields the platform actually reads: `order_type`
   (`product` = made and shipped by the fulfillment provider; `manual` = a bookkeeping-only
