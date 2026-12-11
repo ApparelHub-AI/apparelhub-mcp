@@ -88,6 +88,26 @@ describe('print_shop_console', () => {
   });
 });
 
+describe('print_shop_console money views', () => {
+  it('terms, statements and one statement are GETs in the chosen workspace', async () => {
+    const { api, calls } = apiSequence([{ in_force: null }, { statements: [] }, { statement: { uuid: 's/1' } }]);
+    await printShopConsole.handler({ action: 'terms', workspace: 'w1' }, fakeContext(api));
+    await printShopConsole.handler({ action: 'statements', workspace: 'w1' }, fakeContext(api));
+    await printShopConsole.handler({ action: 'statement', statement_uuid: 's/1', workspace: 'w1' }, fakeContext(api));
+    expect(calls.map((c) => c.init?.method ?? 'GET')).toEqual(['GET', 'GET', 'GET']);
+    expect(calls[0]!.url).toContain('/partner/terms');
+    expect(calls[1]!.url).toContain('/partner/statements');
+    expect(calls[2]!.url).toContain('/partner/statements/s%2F1');
+    expect(calls.every((c) => c.url.includes('workspace=w1'))).toBe(true);
+  });
+
+  it('statement refuses to run without an id', async () => {
+    const { api, calls } = apiRecording({});
+    await expect(printShopConsole.handler({ action: 'statement' }, fakeContext(api))).rejects.toThrow(/statement_uuid is required/);
+    expect(calls).toHaveLength(0);
+  });
+});
+
 describe('refresh_product_mockups', () => {
   it('list asks only for products with an update waiting', async () => {
     const { api, calls } = apiRecording([{ uuid: 'pr1', mockup_update_available: { blank_uuid: 'b1' } }]);

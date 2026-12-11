@@ -83,9 +83,9 @@ export const printShopLink = defineTool({
 export const printShopConsole = defineTool({
   name: 'print_shop_console',
   description:
-    "Shop side of the print-shop program, for an account that IS a partner print shop. action=overview: profile, status and counts. action=clients: linked client accounts (name, plan, status, link dates only; never their stores or customers). action=invites / create_invite / revoke_invite: the shop's invite links (a code works only while the shop is live; the join page is /join/<code>). Pass workspace when you're a member of the shop's account. Your role must allow the action (403 otherwise).",
+    "Shop side of the print-shop program, for an account that IS a partner print shop. action=overview: profile, status and counts. action=clients: linked client accounts (name, plan, status, link dates only; never their stores or customers). action=invites / create_invite / revoke_invite: the shop's invite links (a code works only while the shop is live; the join page is /join/<code>). action=terms: the partner terms in force and their history (read-only; ApparelHub sets them). action=statements / statement: monthly statements (closed, approved, paid) and one statement's lines; the share is on subscription revenue only, never on print orders. Pass workspace when you're a member of the shop's account. Your role must allow the action (403 otherwise; terms and statements need a Director).",
   inputSchema: z.object({
-    action: z.enum(['overview', 'clients', 'invites', 'create_invite', 'revoke_invite']),
+    action: z.enum(['overview', 'clients', 'invites', 'create_invite', 'revoke_invite', 'terms', 'statements', 'statement']),
     status: z.enum(['active', 'unlinked']).optional().describe('clients: filter by link status.'),
     label: z.string().max(120).optional().describe('create_invite: a note for the shop, e.g. the event it was handed out at.'),
     max_uses: z.number().int().min(1).optional().describe('create_invite: stop after this many accounts link.'),
@@ -98,6 +98,7 @@ export const printShopConsole = defineTool({
       .optional()
       .describe("create_invite: days until it expires. Omit for the shop's default; null for never."),
     invite_uuid: z.string().min(1).optional().describe('revoke_invite: the invite uuid (from action=invites).'),
+    statement_uuid: z.string().min(1).optional().describe('statement: the statement uuid (from action=statements).'),
     workspace: WORKSPACE,
   }),
   annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
@@ -128,6 +129,13 @@ export const printShopConsole = defineTool({
         return rec(
           await ctx.api.post(`partner/invites/${enc(input.invite_uuid)}/revoke`, { body: {}, workspace, signal: ctx.signal }),
         );
+      case 'terms':
+        return rec(await ctx.api.get('partner/terms', { workspace, signal: ctx.signal }));
+      case 'statements':
+        return rec(await ctx.api.get('partner/statements', { workspace, signal: ctx.signal }));
+      case 'statement':
+        if (!input.statement_uuid) throw new Error('statement_uuid is required for action=statement');
+        return rec(await ctx.api.get(`partner/statements/${enc(input.statement_uuid)}`, { workspace, signal: ctx.signal }));
     }
   },
 });
