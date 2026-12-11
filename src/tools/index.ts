@@ -15,6 +15,7 @@ import { listingTools } from './listings.js';
 import { collectionTools } from './collections.js';
 import { transferTools } from './transfer.js';
 import { workspaceTools } from './workspaces.js';
+import { partnerTools } from './partners.js';
 import { managementTools } from './management.js';
 import { apiTools } from './apirequest.js';
 import { setupTools } from './setup.js';
@@ -47,6 +48,8 @@ export function allTools(): ToolDef[] {
     ...transferTools,
     // Workspace & team management for agency accounts (create/assign/invite).
     ...workspaceTools,
+    // Print-shop partner program: client link + shop console.
+    ...partnerTools,
     ...managementTools,
     ...apiTools,
   ];

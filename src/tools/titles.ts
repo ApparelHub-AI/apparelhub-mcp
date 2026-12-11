@@ -125,6 +125,8 @@ export const TOOL_TITLES: Readonly<Record<string, string>> = {
   revoke_invite: 'Revoke invite',
   resend_invite: 'Resend invite',
   accept_invite: 'Accept invite',
+  print_shop_link: 'Link to a print shop',
+  print_shop_console: 'Print shop console',
   get_store_settings: 'Get store settings',
   update_store_settings: 'Update store settings',
   create_store: 'Create store',
