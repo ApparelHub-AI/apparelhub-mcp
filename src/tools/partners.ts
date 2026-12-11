@@ -132,4 +132,78 @@ export const printShopConsole = defineTool({
   },
 });
 
-export const partnerTools: ToolDef[] = [printShopLink, printShopConsole];
+// After the shop approves a newer blank photo, the CLIENT decides whether to
+// update its own products' mockups. Nothing changes in the client's account
+// until it does, and storefront listings change only when it syncs.
+//   - GET product?mockup_update=available lists products with an update waiting
+//     (each carries mockup_update_available {blank_uuid, since, style, color}).
+//   - start  POST partner/products/refresh-mockups {product_uuids <= 50}
+//   - apply  POST partner/products/refresh-mockups/apply {items, resync_channels}
+//            409 job_not_ready while rendering (wait, then apply again).
+//   - dismiss POST partner/products/<uuid>/mockup-update/dismiss {blank_uuid}
+
+export const refreshProductMockups = defineTool({
+  name: 'refresh_product_mockups',
+  description:
+    "For an account linked to a print shop: when the shop approves a newer blank photo, your affected products can update their mockups. action=list shows those products. action=start begins new mockups (up to 50 product_uuids; one job per product, made in your account from each product's own design). action=apply uses finished jobs (items of {product_uuid, job_uuid}); a job still rendering returns job_not_ready, so wait a minute and apply again. action=dismiss keeps the current images for a product (a newer photo prompts again). Nothing is synced to your storefronts: with resync_channels=true, apply lists the storefronts to sync with sync_to_channel.",
+  inputSchema: z.object({
+    action: z.enum(['list', 'start', 'apply', 'dismiss']),
+    product_uuids: z.array(z.string().min(1)).min(1).max(50).optional().describe('start: the products to refresh.'),
+    items: z
+      .array(z.object({ product_uuid: z.string().min(1), job_uuid: z.string().min(1) }))
+      .min(1)
+      .max(50)
+      .optional()
+      .describe('apply: the product and job pairs returned by start.'),
+    resync_channels: z
+      .boolean()
+      .optional()
+      .describe('apply: true to get back the storefronts each product is listed on. It never syncs by itself.'),
+    product_uuid: z.string().min(1).optional().describe('dismiss: the product.'),
+    blank_uuid: z.string().min(1).optional().describe('dismiss: the blank photo to ignore (from mockup_update_available).'),
+    workspace: WORKSPACE,
+  }),
+  annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+  handler: async (input, ctx) => {
+    const workspace = input.workspace;
+    switch (input.action) {
+      case 'list': {
+        const raw = await ctx.api.get('product', {
+          query: { mockup_update: 'available', fields: 'uuid,name,mockup_update_available' },
+          workspace,
+          signal: ctx.signal,
+        });
+        return { products: Array.isArray(raw) ? raw : [] };
+      }
+      case 'start':
+        if (!input.product_uuids) throw new Error('product_uuids is required for action=start');
+        return rec(
+          await ctx.api.post('partner/products/refresh-mockups', {
+            body: { product_uuids: input.product_uuids },
+            workspace,
+            signal: ctx.signal,
+          }),
+        );
+      case 'apply':
+        if (!input.items) throw new Error('items is required for action=apply');
+        return rec(
+          await ctx.api.post('partner/products/refresh-mockups/apply', {
+            body: { items: input.items, resync_channels: input.resync_channels === true },
+            workspace,
+            signal: ctx.signal,
+          }),
+        );
+      case 'dismiss':
+        if (!input.product_uuid) throw new Error('product_uuid is required for action=dismiss');
+        return rec(
+          await ctx.api.post(`partner/products/${enc(input.product_uuid)}/mockup-update/dismiss`, {
+            body: input.blank_uuid ? { blank_uuid: input.blank_uuid } : {},
+            workspace,
+            signal: ctx.signal,
+          }),
+        );
+    }
+  },
+});
+
+export const partnerTools: ToolDef[] = [printShopLink, printShopConsole, refreshProductMockups];

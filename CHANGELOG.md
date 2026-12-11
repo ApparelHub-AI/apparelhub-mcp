@@ -9,6 +9,12 @@ this package implements tool surface **v1**.
 
 ## [Unreleased]
 
+### Added
+- `print_shop_link` and `print_shop_console`: the client and shop sides of the print-shop program.
+- `refresh_product_mockups`: when a linked print shop approves a newer blank photo, list the products that
+  can update, start new mockups (up to 50), apply finished jobs, or keep the current images. Nothing syncs to a
+  storefront by itself.
+
 ## [0.28.0] - 2026-12-09
 
 ### Added

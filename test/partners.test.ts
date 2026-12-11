@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { printShopLink, printShopConsole, partnerTools } from '../src/tools/partners.js';
+import { printShopLink, printShopConsole, refreshProductMockups, partnerTools } from '../src/tools/partners.js';
 import { allTools } from '../src/tools/index.js';
 import { fakeContext } from './helpers/ctx.js';
 import { apiRecording, apiSequence } from './helpers/fakeFetch.js';
@@ -88,10 +88,47 @@ describe('print_shop_console', () => {
   });
 });
 
+describe('refresh_product_mockups', () => {
+  it('list asks only for products with an update waiting', async () => {
+    const { api, calls } = apiRecording([{ uuid: 'pr1', mockup_update_available: { blank_uuid: 'b1' } }]);
+    const res = (await refreshProductMockups.handler({ action: 'list', workspace: 'w1' }, fakeContext(api))) as any;
+    expect(calls[0]!.url).toContain('mockup_update=available');
+    expect(calls[0]!.url).toContain('workspace=w1');
+    expect(res.products).toHaveLength(1);
+  });
+
+  it('start sends the products; apply never asks for a sync unless told', async () => {
+    const { api, calls } = apiSequence([{ jobs: [], errors: [] }, { applied: [], errors: [] }]);
+    await refreshProductMockups.handler({ action: 'start', product_uuids: ['pr1'] }, fakeContext(api));
+    expect(calls[0]!.url).toContain('/partner/products/refresh-mockups');
+    expect(JSON.parse(calls[0]!.init?.body as string)).toEqual({ product_uuids: ['pr1'] });
+    await refreshProductMockups.handler(
+      { action: 'apply', items: [{ product_uuid: 'pr1', job_uuid: 'j1' }] },
+      fakeContext(api),
+    );
+    expect(calls[1]!.url).toContain('/partner/products/refresh-mockups/apply');
+    expect(JSON.parse(calls[1]!.init?.body as string)).toEqual({
+      items: [{ product_uuid: 'pr1', job_uuid: 'j1' }],
+      resync_channels: false,
+    });
+  });
+
+  it('dismiss posts the blank for that product; missing inputs refuse before any call', async () => {
+    const { api, calls } = apiRecording({ dismissed: true });
+    await refreshProductMockups.handler({ action: 'dismiss', product_uuid: 'pr/1', blank_uuid: 'b1' }, fakeContext(api));
+    expect(calls[0]!.url).toContain('/partner/products/pr%2F1/mockup-update/dismiss');
+    expect(JSON.parse(calls[0]!.init?.body as string)).toEqual({ blank_uuid: 'b1' });
+    for (const action of ['start', 'apply', 'dismiss'] as const) {
+      await expect(refreshProductMockups.handler({ action }, fakeContext(api))).rejects.toThrow(/is required/);
+    }
+    expect(calls).toHaveLength(1);
+  });
+});
+
 describe('surface', () => {
-  it('both partner tools are registered', () => {
-    expect(partnerTools.map((t) => t.name)).toEqual(['print_shop_link', 'print_shop_console']);
+  it('the partner tools are registered', () => {
+    expect(partnerTools.map((t) => t.name)).toEqual(['print_shop_link', 'print_shop_console', 'refresh_product_mockups']);
     const names = new Set(allTools().map((t) => t.name));
-    expect(names.has('print_shop_link') && names.has('print_shop_console')).toBe(true);
+    expect(['print_shop_link', 'print_shop_console', 'refresh_product_mockups'].every((n) => names.has(n))).toBe(true);
   });
 });
