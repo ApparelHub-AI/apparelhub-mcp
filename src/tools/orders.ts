@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { defineTool, type ToolDef } from './registry.js';
 import { asArray, isRecord, num, str, total, viewUrl } from '../util/shape.js';
 import { holdFields } from './read.js';
+import { AhError } from '../errors.js';
 
 // Order lifecycle + design-approval holds (capability-gap tools). Thin, clean projections over
 // the /agents/v1/orders/{uuid}/... endpoints. Each tool takes an order_uuid (from list_my_orders)
@@ -506,7 +507,113 @@ export const requestHoldChanges = defineTool({
   },
 });
 
+// ---------------------------------------------------------------------------
+// Create
+// ---------------------------------------------------------------------------
+
+const recipientSchema = z
+  .object({
+    name: z.string().min(1),
+    address1: z.string().min(1),
+    address2: z.string().optional(),
+    city: z.string().min(1),
+    state_code: z.string().optional().describe('State / province code where the country uses one, e.g. "IL".'),
+    zip: z.string().min(1),
+    country_code: z.string().min(2).describe('ISO 3166-1 alpha-2, e.g. "US".'),
+    email: z.string().optional(),
+    phone: z.string().optional(),
+  })
+  .describe('Who the order ships to. Field names are state_code / country_code (not state / country).');
+
+export const createOrder = defineTool({
+  name: 'create_order',
+  description:
+    'Create an order directly in a store (not from a sales channel). Two kinds, chosen by order_type: ' +
+    '"product" = the store\'s own product variants, sent to its fulfillment provider to be MADE AND SHIPPED ' +
+    '(needs recipient + items[].variant_uuid; get variant uuids from the product). "manual" = a ' +
+    'BOOKKEEPING-ONLY record of a sale the merchant handles themselves: it is NEVER fulfilled, nothing is made ' +
+    'or shipped, and items are free-form {name, quantity, price}. Never use manual to get something printed. ' +
+    'A product order can cost the merchant money: some providers create a draft that needs confirm_order, ' +
+    'others start production right away. So run estimate_order_costs first, show the user the total, and set ' +
+    'user_confirmed: true only after they say yes. The order may come back held (negative profit, or a ' +
+    'destination the provider does not ship to); read hold_reason and tell the user. shipping_cost and tax ' +
+    'are what the merchant charged the customer, not the provider cost.',
+  inputSchema: z.object({
+    store_uuid: z.string().min(1).describe('The store the order belongs to.'),
+    order_type: z
+      .enum(['product', 'manual'])
+      .describe('product = made and shipped by the fulfillment provider; manual = bookkeeping only, never fulfilled.'),
+    recipient: recipientSchema.optional().describe('Required for a product order.'),
+    items: z
+      .array(
+        z.object({
+          variant_uuid: z.string().min(1).optional().describe('Product order: the variant to make.'),
+          quantity: z.number().int().min(1),
+          custom_price: z.number().min(0).optional().describe('Product order: retail price per unit (default the variant price).'),
+          name: z.string().min(1).optional().describe('Manual order: what was sold.'),
+          price: z.number().min(0).optional().describe('Manual order: price per unit.'),
+        }),
+      )
+      .min(1),
+    shipping_cost: z.number().min(0).optional().describe('Shipping the customer paid.'),
+    tax: z.number().min(0).optional().describe('Tax the customer paid.'),
+    currency: z.string().optional().describe('Defaults to USD.'),
+    notes: z.string().optional(),
+    payment_status: z
+      .enum(['pending', 'paid', 'no_payment'])
+      .optional()
+      .describe('no_payment for an order nobody pays for (e.g. a sample).'),
+    user_confirmed: z
+      .boolean()
+      .optional()
+      .describe('Product orders only: true once the user approved placing it (after estimate_order_costs).'),
+    workspace: z.string().optional().describe('Workspace uuid (agency accounts). Omit for Default.'),
+  }),
+  annotations: { openWorldHint: true },
+  handler: async (input, ctx) => {
+    const bad = (message: string, suggestion: string): AhError =>
+      new AhError({ code: 'invalid_input', message, suggestion });
+    if (input.order_type === 'product') {
+      if (!input.recipient) {
+        throw bad('A product order needs a recipient.', 'Pass recipient {name, address1, city, zip, country_code}.');
+      }
+      if (input.items.some((i) => !i.variant_uuid)) {
+        throw bad('Every item on a product order needs a variant_uuid.', 'Use the variant uuids from the product.');
+      }
+      if (input.user_confirmed !== true) {
+        throw bad(
+          'Not placed: a product order can start production and cost the merchant money.',
+          'Run estimate_order_costs, show the user the total, and call again with user_confirmed: true once they agree.',
+        );
+      }
+    } else if (input.items.some((i) => i.variant_uuid || !i.name)) {
+      throw bad(
+        'A manual order is bookkeeping only and is never fulfilled; its items are {name, quantity, price}.',
+        'To have products made and shipped, use order_type "product" with variant_uuid items.',
+      );
+    }
+    const items = input.items.map((i) =>
+      input.order_type === 'product'
+        ? { variant_uuid: i.variant_uuid, quantity: i.quantity, ...(i.custom_price !== undefined ? { custom_price: i.custom_price } : {}) }
+        : { name: i.name, quantity: i.quantity, price: i.price ?? 0 },
+    );
+    const body: Record<string, unknown> = { store_uuid: input.store_uuid, order_type: input.order_type, items };
+    for (const k of ['recipient', 'shipping_cost', 'tax', 'currency', 'notes', 'payment_status'] as const) {
+      if (input[k] !== undefined) body[k] = input[k];
+    }
+    const raw = await ctx.api.post('orders', { body, workspace: input.workspace, signal: ctx.signal });
+    const order = orderPayload(raw);
+    const uuid = str(order, 'uuid', 'order_uuid') ?? '';
+    return {
+      ...actionResult(uuid, raw),
+      order_type: str(order, 'order_type') ?? input.order_type,
+      total_price: num(order, 'total_price'),
+    };
+  },
+});
+
 export const orderTools: ToolDef[] = [
+  createOrder,
   approveOrder,
   unapproveOrder,
   holdOrder,

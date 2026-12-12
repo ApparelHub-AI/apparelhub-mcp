@@ -9,6 +9,18 @@ this package implements tool surface **v1**.
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-11
+
+### Added
+- `create_order`: create an order with the fields the platform actually reads: `order_type`
+  (`product` = made and shipped by the fulfillment provider; `manual` = a bookkeeping-only
+  record that is never fulfilled), `recipient` (`state_code` / `country_code`), and
+  `items[].variant_uuid`. A product order is only placed with `user_confirmed: true`, because
+  some providers start production right away; the tool says to run `estimate_order_costs`
+  first. Variants on a manual order are refused, since that order would never be made.
+  The platform's API docs previously described `shipping_address` and no `order_type`,
+  which created a manual order that was never fulfilled; the platform now refuses that shape.
+
 ## [0.28.0] - 2026-12-09
 
 ### Added

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   approveOrder,
+  createOrder,
   unapproveOrder,
   holdOrder,
   cancelOrder,
@@ -430,5 +431,60 @@ describe('request_hold_changes', () => {
       change_kind: 'bogus',
     });
     expect(parsed.success).toBe(false);
+  });
+});
+
+describe('create_order', () => {
+  const recipient = { name: 'Jane Doe', address1: '1 Main St', city: 'Springfield', zip: '00000', country_code: 'US' };
+
+  it('POSTs the real fields for a product order (recipient, order_type, variant_uuid)', async () => {
+    const { api, calls } = apiFrom([{ uuid: 'o1', order_type: 'product', status: 'draft', total_price: 30 }]);
+    const res = (await createOrder.handler(
+      { store_uuid: 's1', order_type: 'product', recipient, items: [{ variant_uuid: 'v1', quantity: 2 }], user_confirmed: true },
+      fakeContext(api),
+    )) as any;
+    expect(calls[0]?.url).toMatch(/\/orders$/);
+    const body = JSON.parse(String(calls[0]?.init?.body));
+    expect(body).toEqual({ store_uuid: 's1', order_type: 'product', recipient, items: [{ variant_uuid: 'v1', quantity: 2 }] });
+    expect(body).not.toHaveProperty('shipping_address');
+    expect(res).toMatchObject({ order_uuid: 'o1', order_type: 'product', status: 'draft', total_price: 30 });
+  });
+
+  it('refuses a product order the user has not approved, and sends nothing', async () => {
+    const { api, calls } = apiFrom([]);
+    await expect(
+      createOrder.handler({ store_uuid: 's1', order_type: 'product', recipient, items: [{ variant_uuid: 'v1', quantity: 1 }] }, fakeContext(api)),
+    ).rejects.toMatchObject({ code: 'invalid_input' });
+    expect(calls).toHaveLength(0);
+  });
+
+  it('refuses a product order without a recipient or without variant uuids', async () => {
+    const { api, calls } = apiFrom([]);
+    await expect(
+      createOrder.handler({ store_uuid: 's1', order_type: 'product', items: [{ variant_uuid: 'v1', quantity: 1 }], user_confirmed: true }, fakeContext(api)),
+    ).rejects.toMatchObject({ code: 'invalid_input' });
+    await expect(
+      createOrder.handler({ store_uuid: 's1', order_type: 'product', recipient, items: [{ quantity: 1, name: 'x' }], user_confirmed: true }, fakeContext(api)),
+    ).rejects.toMatchObject({ code: 'invalid_input' });
+    expect(calls).toHaveLength(0);
+  });
+
+  it('refuses a variant on a manual (bookkeeping-only) order', async () => {
+    const { api, calls } = apiFrom([]);
+    await expect(
+      createOrder.handler({ store_uuid: 's1', order_type: 'manual', items: [{ variant_uuid: 'v1', quantity: 1 }] }, fakeContext(api)),
+    ).rejects.toMatchObject({ code: 'invalid_input' });
+    expect(calls).toHaveLength(0);
+  });
+
+  it('sends a manual record as {name, quantity, price}', async () => {
+    const { api, calls } = apiFrom([{ uuid: 'o2', order_type: 'manual', status: 'draft' }]);
+    await createOrder.handler(
+      { store_uuid: 's1', order_type: 'manual', items: [{ name: 'Jacket', quantity: 1, price: 45 }], payment_status: 'paid' },
+      fakeContext(api),
+    );
+    expect(JSON.parse(String(calls[0]?.init?.body))).toEqual({
+      store_uuid: 's1', order_type: 'manual', items: [{ name: 'Jacket', quantity: 1, price: 45 }], payment_status: 'paid',
+    });
   });
 });

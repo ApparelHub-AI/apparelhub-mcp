@@ -58,6 +58,7 @@ export const TOOL_TITLES: Readonly<Record<string, string>> = {
   verify_design_quality: 'Check design print quality',
   check_design_compliance: 'Check design for IP and content risk',
   verify_mockup_quality: 'Check mockup quality',
+  create_order: 'Create order',
   approve_order: 'Approve order',
   unapprove_order: 'Unapprove order',
   hold_order: 'Hold order',
