@@ -9,6 +9,32 @@ this package implements tool surface **v1**.
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-16
+
+Print shop clients (platform epic #1578). Tool descriptions change, so claude.ai Always-allow
+must be re-granted once after this release.
+
+### Added
+- `connect_print_shop {store_uuid, workspace?}`: connect a store to the account's linked local
+  print shop. No token: the shop's provider is found by the shop's name (or the client's single
+  allowed provider) and attached; it never guesses another provider
+  (`not_a_print_shop_client`, `print_shop_provider_not_found`).
+- `get_order_details`: a print shop order carries `expected_ship_by` (UTC; null when the shop set
+  no turnaround).
+
+### Changed
+- `recommend_garment`: for a print shop's client, recommends from the shop's own catalog (a tee
+  first); an empty catalog gives `recommendation: null`, never a generic supplier.
+- `confirm_order`: the description says print shop orders have no confirm step (submit sends
+  them to the shop's queue; confirm answers `confirm_not_needed`).
+- `connect_fulfillment_provider`: the description points a print shop client to
+  `connect_print_shop`.
+
+### Fixed
+- A 409 now keeps the platform's own `suggestion` instead of always replacing it with generic
+  advice.
+- `view_url` links follow the API's environment (a dev API gives dev UI links).
+
 ## [0.29.0] - 2026-12-11
 
 ### Added
