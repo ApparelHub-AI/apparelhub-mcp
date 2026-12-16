@@ -29,6 +29,9 @@ must be re-granted once after this release.
   them to the shop's queue; confirm answers `confirm_not_needed`).
 - `connect_fulfillment_provider`: the description points a print shop client to
   `connect_print_shop`.
+- `delete_product`: the description says a product on an order is refused
+  (`product_has_orders`; archive it) and that a failed provider delete deletes nothing
+  (platform ai#1698).
 
 ### Fixed
 - A 409 now keeps the platform's own `suggestion` instead of always replacing it with generic

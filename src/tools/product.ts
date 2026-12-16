@@ -1477,7 +1477,11 @@ export const deleteProduct = defineTool({
   description:
     'Delete (default) or archive a product. Hard delete cascades to variants; if the product is ' +
     'synced to channels, unsync it first to avoid orphan listings — unsync_from_channel for one ' +
-    'channel, archive_product for all of them. (sync_to_channel cannot unsync; it only syncs.)',
+    'channel, archive_product for all of them. (sync_to_channel cannot unsync; it only syncs.) ' +
+    'A product any order references cannot be deleted: the delete is refused (`conflict` with ' +
+    '`product_has_orders`) before anything is removed, so archive it instead. If a fulfillment ' +
+    'provider cannot delete it, nothing is deleted (`provider_reconnect_required`: renew that ' +
+    'connection; `provider_delete_failed`: retry later).',
   inputSchema: z.object({
     product_uuid: z.string().min(1),
     archive_only: z.boolean().optional().describe('Default false (hard delete).'),
