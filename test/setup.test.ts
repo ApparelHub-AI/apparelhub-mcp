@@ -445,14 +445,15 @@ describe('check_connection_status', () => {
 });
 
 describe('setup tool surface', () => {
-  it('exports all eight tools with sane annotations', () => {
-    expect(setupTools).toHaveLength(8);
+  it('exports all nine tools with sane annotations', () => {
+    expect(setupTools).toHaveLength(9);
     const readOnly = setupTools.filter((t) => t.annotations?.readOnlyHint).map((t) => t.name);
     expect(readOnly.sort()).toEqual(
       [
         'check_connection_status',
         'check_fulfillment_connection',
         'check_setup_readiness',
+        'get_print_shop',
         'list_connectable_providers',
       ].sort(),
     );

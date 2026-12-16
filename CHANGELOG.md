@@ -19,6 +19,8 @@ must be re-granted once after this release.
   print shop. No token: the shop's provider is found by the shop's name (or the client's single
   allowed provider) and attached; it never guesses another provider
   (`not_a_print_shop_client`, `print_shop_provider_not_found`).
+- `get_print_shop`: whether the account is a print shop, a client of one, or neither; the shop's
+  name, its own white-label address `host_url`, and a client's allowed providers (platform ai#1647).
 - `get_order_details`: a print shop order carries `expected_ship_by` (UTC; null when the shop set
   no turnaround).
 

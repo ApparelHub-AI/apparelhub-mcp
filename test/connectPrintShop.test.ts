@@ -56,3 +56,25 @@ describe('connect_print_shop', () => {
     expect(calls).toHaveLength(2);
   });
 });
+
+describe('get_print_shop (platform ai#1647)', () => {
+  it("shows a client's shop, its address and the providers it may use", async () => {
+    const { getPrintShop } = await import('../src/tools/setup.js');
+    const me = { ...linked, partner: { ...linked.partner, host_url: 'https://acme.example.test' },
+      allowed_provider_uuids: [SHOP_PROVIDER], can_unlink: false };
+    const { api, calls } = apiSequence([me]);
+    const res = (await getPrintShop.handler({}, fakeContext(api))) as any;
+    expect(calls[0]?.url).toContain('/partner/me');
+    expect(res).toEqual({ role: 'client', shop_name: SHOP, host_url: 'https://acme.example.test',
+      allowed_provider_uuids: [SHOP_PROVIDER], can_unlink: false });
+  });
+
+  it('host_url is null while the shop has no address, and none means none', async () => {
+    const { getPrintShop } = await import('../src/tools/setup.js');
+    const { api } = apiSequence([{ role: 'shop', status: 'live', partner: { display_name: SHOP, host_url: null } }]);
+    expect(await getPrintShop.handler({}, fakeContext(api))).toEqual({ role: 'shop', shop_name: SHOP,
+      host_url: null, status: 'live' });
+    const { api: api2 } = apiSequence([{ role: 'none', partner: null }]);
+    expect(await getPrintShop.handler({}, fakeContext(api2))).toEqual({ role: 'none' });
+  });
+});

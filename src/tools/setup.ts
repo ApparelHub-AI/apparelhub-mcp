@@ -511,6 +511,33 @@ export const checkFulfillmentConnection = defineTool({
   },
 });
 
+export const getPrintShop = defineTool({
+  name: 'get_print_shop',
+  description:
+    "Whether this account works with a local PRINT SHOP: `role` is `client` (linked to a shop that prints its orders), `shop` (this account IS the print shop) or `none`. For a client or shop it returns the shop's name (call it that, never \"partner shop\"), the shop's own white-label address `host_url` where its clients sign in (null while it has none), and, for a client, the provider uuids it may choose (`allowed_provider_uuids`) and whether it may leave the shop. Read-only.",
+  inputSchema: z.object({ workspace: WORKSPACE }),
+  annotations: { readOnlyHint: true, openWorldHint: true },
+  handler: async (input, ctx) => {
+    // Platform ai#1647 (D8): /partner/me carries the shop's address (host_url); no tool showed it.
+    const me = await ctx.api.get('partner/me', { workspace: input.workspace, signal: ctx.signal });
+    const role = isRecord(me) ? str(me, 'role') ?? 'none' : 'none';
+    if (role !== 'client' && role !== 'shop') return { role: 'none' };
+    const partner = isRecord(me) && isRecord(me.partner) ? me.partner : {};
+    const brand = isRecord(partner.brand) ? partner.brand : {};
+    const out: Record<string, unknown> = {
+      role,
+      shop_name: str(brand, 'display_name') ?? str(partner, 'display_name') ?? 'Your print shop',
+      host_url: str(partner, 'host_url') ?? null,
+    };
+    if (role === 'client' && isRecord(me)) {
+      out.allowed_provider_uuids = Array.isArray(me.allowed_provider_uuids) ? me.allowed_provider_uuids : [];
+      if (typeof me.can_unlink === 'boolean') out.can_unlink = me.can_unlink;
+    }
+    if (role === 'shop' && isRecord(me) && typeof me.status === 'string') out.status = me.status;
+    return out;
+  },
+});
+
 export const connectPrintShop = defineTool({
   name: 'connect_print_shop',
   description:
@@ -569,6 +596,7 @@ export const setupTools = [
   listConnectableProviders,
   connectFulfillmentProvider,
   connectPrintShop,
+  getPrintShop,
   connectSalesChannel,
   startChannelConnect,
   checkConnectionStatus,

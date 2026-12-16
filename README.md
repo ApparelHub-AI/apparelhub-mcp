@@ -171,7 +171,7 @@ environment.
 
 ## Tools
 
-137 tools. [`docs/TOOLS.md`](./docs/TOOLS.md) walks through the core groups; call `tools/list` from
+138 tools. [`docs/TOOLS.md`](./docs/TOOLS.md) walks through the core groups; call `tools/list` from
 your agent for the authoritative live schemas.
 
 - **Setup & connect** — `check_setup_readiness` (what the account has, what it needs, the single
@@ -180,7 +180,8 @@ your agent for the authoritative live schemas.
   `start_channel_connect` / `check_connection_status` for the browser-based ones (Printful,
   Toolbox POD, Shopify, TikTok Shop, Fourthwall), and `check_fulfillment_connection` (live check of
   a provider connection, with the exact fixes the merchant needs). A client of a local print shop
-  uses `connect_print_shop` (no token: the shop is already linked to the account).
+  uses `connect_print_shop` (no token: the shop is already linked to the account), and
+  `get_print_shop` shows the shop, its own address and the providers a client may use.
 - **Read** — `list_my_workspaces`, `list_my_stores`, `list_my_designs`, `get_design_collection`,
   `list_my_products`, `list_my_orders`, `get_order_details`.
 - **Catalog** — `browse_catalog`, `get_garment_details`, `find_garments` (search every connected
