@@ -773,6 +773,12 @@ export const createProduct = defineTool({
         'EMBROIDERY garments only: explicit Printful thread palette colors. Omit to auto-derive from the design.',
       ),
     design_url: z.string().url().optional(),
+    print_method: z
+      .enum(['dtg', 'dtf', 'screen', 'embroidery'])
+      .optional()
+      .describe(
+        'PRINT SHOP garments only: ONE print method the blank is offered with (its `template_techniques` from find_garments/browse_catalog). A method the blank does not offer is refused (`print_method_not_offered`); it is never swapped for another. Omit when the blank has one method (that is the method) or to let the shop choose.',
+      ),
     workspace: z.string().optional(),
   }),
   annotations: { openWorldHint: true },
@@ -857,6 +863,8 @@ export const createProduct = defineTool({
         print_data: threadColors
           ? withThreadColorOptions(printData, garment.area.provider_ref_id, threadColors)
           : printData,
+        // Platform ai#1588: only sent when chosen (the platform refuses it off a print shop's blank).
+        ...(input.print_method ? { print_method: input.print_method } : {}),
       },
       workspace: ws,
       signal: ctx.signal,
@@ -1144,6 +1152,11 @@ export const updateProduct = defineTool({
         .nullable()
         .optional()
         .describe('Per-product TikTok listing metadata (merge; null a key or the whole object to clear). Applied only when synced to TikTok. Channel-defined ATTRIBUTES are not set here — use set_listing_attributes.'),
+      print_method: z
+        .enum(['dtg', 'dtf', 'screen', 'embroidery'])
+        .nullable()
+        .optional()
+        .describe('PRINT SHOP garments only: ONE print method the blank is offered with (its `template_techniques` from find_garments/browse_catalog). A method the blank does not offer is refused (`print_method_not_offered`); it is never swapped for another. Omit when the blank has one method (that is the method) or to let the shop choose. null clears it. Use this when a sync answers `print_method_not_offered` (the shop stopped offering it).'),
     }),
     workspace: z.string().optional(),
   }),
@@ -1154,6 +1167,7 @@ export const updateProduct = defineTool({
     if (input.changes.description !== undefined) body.description = input.changes.description;
     if (input.changes.price !== undefined) body.price = input.changes.price;
     if (input.changes.tiktok_listing !== undefined) body.tiktok_listing = input.changes.tiktok_listing;
+    if (input.changes.print_method !== undefined) body.print_method = input.changes.print_method;
     if (Object.keys(body).length === 0) {
       throw new AhError({ code: 'bad_request', message: 'No changes provided.' });
     }

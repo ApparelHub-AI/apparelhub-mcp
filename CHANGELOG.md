@@ -31,6 +31,8 @@ must be re-granted once after this release.
   them to the shop's queue; confirm answers `confirm_not_needed`).
 - `connect_fulfillment_provider`: the description points a print shop client to
   `connect_print_shop`.
+- `create_product` / `update_product`: optional `print_method` (dtg, dtf, screen, embroidery) for a
+  print shop's blank; a method the blank doesn't offer is refused, never swapped (platform ai#1588).
 - `delete_product`: the description says a product on an order is refused
   (`product_has_orders`; archive it) and that a failed provider delete deletes nothing
   (platform ai#1698).

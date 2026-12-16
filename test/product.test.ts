@@ -740,6 +740,37 @@ describe('update_product', () => {
   });
 });
 
+describe('print_method (platform ai#1588)', () => {
+  it('update_product sends print_method, and null clears it', async () => {
+    const { api, calls } = apiFrom([{}, {}]);
+    await updateProduct.handler({ product_uuid: 'p1', changes: { print_method: 'screen' } }, fakeContext(api));
+    expect(JSON.parse(calls[0]?.init?.body as string)).toEqual({ print_method: 'screen' });
+    await updateProduct.handler({ product_uuid: 'p1', changes: { print_method: null } }, fakeContext(api));
+    expect(JSON.parse(calls[1]?.init?.body as string)).toEqual({ print_method: null });
+  });
+
+  it('create_product sends print_method only when chosen', async () => {
+    const run = async (extra: Record<string, unknown>) => {
+      const { api, calls } = apiFrom([garmentDetail, PREP_POST, prepFront(), { uuid: 'p1' }]);
+      await createProduct.handler(
+        {
+          design_uuid: 'd1',
+          design_url: 'https://cdn.example/d.png',
+          garment: { provider_uuid: 'pf', product_ref_id: '71' },
+          pricing: { price: 27.99 },
+          product_meta: { name: 'Tee', description: 'x' },
+          ...extra,
+        } as any,
+        fakeContext(api),
+      );
+      const c = calls.find((x) => x.url.endsWith('/product/create'));
+      return JSON.parse(c?.init?.body as string);
+    };
+    expect((await run({ print_method: 'dtg' })).print_method).toBe('dtg');
+    expect('print_method' in (await run({}))).toBe(false);
+  });
+});
+
 describe('delete_product', () => {
   it('hard-deletes by default', async () => {
     const { api, calls } = apiFrom([{}]);
