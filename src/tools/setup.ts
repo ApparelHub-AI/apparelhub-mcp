@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { defineTool } from './registry.js';
-import { isRecord, str } from '../util/shape.js';
+import { asArray, isRecord, str, viewUrl } from '../util/shape.js';
+import { AhError } from '../errors.js';
 
 // First-time account setup (platform epic: agent-guided setup).
 //
@@ -147,7 +148,7 @@ export const listConnectableProviders = defineTool({
 export const connectFulfillmentProvider = defineTool({
   name: 'connect_fulfillment_provider',
   description:
-    'Connect an API-token fulfillment provider (Printify, Gelato) to a store, entirely in chat. Validates the token first, so a bad token fails before anything is stored. If the token maps to more than one shop the result asks you to pick one and lists them — call again with shop_id set. For Printful and Toolbox POD use start_channel_connect instead: they connect by browser sign-in, and Toolbox POD has no token to paste. Never repeat the token back to the user.',
+    'Connect an API-token fulfillment provider (Printify, Gelato) to a store, entirely in chat. Validates the token first, so a bad token fails before anything is stored. If the token maps to more than one shop the result asks you to pick one and lists them — call again with shop_id set. For Printful and Toolbox POD use start_channel_connect instead: they connect by browser sign-in, and Toolbox POD has no token to paste. For a client of a local print shop use connect_print_shop (no token). Never repeat the token back to the user.',
   inputSchema: z.object({
     store_uuid: STORE_UUID,
     provider_uuid: PROVIDER_UUID,
@@ -510,10 +511,64 @@ export const checkFulfillmentConnection = defineTool({
   },
 });
 
+export const connectPrintShop = defineTool({
+  name: 'connect_print_shop',
+  description:
+    "Connect a store to the account's PRINT SHOP as its fulfillment provider (for a client linked to a local print shop, or the shop itself). No token or sign-in: the shop's production is already linked to the account. After this, build products on the shop's garments (browse_catalog / find_garments with the shop's name) and orders go to the shop's production queue. Returns not_a_print_shop_client when the account works with no print shop.",
+  inputSchema: z.object({
+    store_uuid: STORE_UUID,
+    workspace: WORKSPACE,
+  }),
+  annotations: { openWorldHint: true },
+  handler: async (input, ctx) => {
+    // Platform ai#1664: connect_fulfillment_provider needs an API token, and the print shop
+    // has none, so an agent had no tool to attach the shop to a store.
+    const me = await ctx.api.get('partner/me', { workspace: input.workspace, signal: ctx.signal });
+    if (!isRecord(me) || (me.role !== 'client' && me.role !== 'shop')) {
+      throw new AhError({
+        code: 'not_a_print_shop_client',
+        message: 'This account does not work with a print shop.',
+        suggestion: 'Use connect_fulfillment_provider or start_channel_connect for other providers.',
+      });
+    }
+    const partner = isRecord(me.partner) ? me.partner : {};
+    const brand = isRecord(partner.brand) ? partner.brand : {};
+    const shopName = str(brand, 'display_name') ?? str(partner, 'display_name');
+    const raw = await ctx.api.get('merchandise/providers', { workspace: input.workspace, signal: ctx.signal });
+    const providers = asArray(raw, 'providers', 'merchandise_providers').filter(isRecord);
+    const allowed = asArray(isRecord(me) ? me.allowed_provider_uuids : undefined).map(String);
+    // The platform names the print-shop provider after the shop (#1663) for this account.
+    const byName = providers.filter((p) => shopName && str(p, 'name') === shopName);
+    const pick = byName.length === 1 ? byName[0] : providers.find((p) => allowed.length === 1 &&
+      str(p, 'uuid') === allowed[0]);
+    const providerUuid = pick ? str(pick, 'uuid') : undefined;
+    if (!providerUuid) {
+      throw new AhError({
+        code: 'print_shop_provider_not_found',
+        message: "The print shop's provider is not available to this account.",
+        suggestion: 'Check with the print shop that its program is live, then try again.',
+      });
+    }
+    await ctx.api.post(`store/create/merchandise_provider/${encodeURIComponent(providerUuid)}`, {
+      body: { store_uuid: input.store_uuid },
+      workspace: input.workspace,
+      signal: ctx.signal,
+    });
+    return {
+      connected: true,
+      store_uuid: input.store_uuid,
+      provider_uuid: providerUuid,
+      provider_name: str(pick!, 'name') ?? shopName,
+      view_url: viewUrl.store(input.store_uuid),
+    };
+  },
+});
+
 export const setupTools = [
   checkSetupReadiness,
   listConnectableProviders,
   connectFulfillmentProvider,
+  connectPrintShop,
   connectSalesChannel,
   startChannelConnect,
   checkConnectionStatus,
