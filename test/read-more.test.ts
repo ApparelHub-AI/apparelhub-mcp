@@ -475,3 +475,20 @@ describe('order tool descriptions (review follow-up)', () => {
     expect(getOrderDetails.description).toContain('No delivery update yet');
   });
 });
+
+describe('expected_ship_by (platform ai#1672)', () => {
+  it("get_order_details carries a print shop order's expected ship date, null included", async () => {
+    const dated = { order: { uuid: 'o1', expected_ship_by: '2026-12-16T15:30:00Z' } };
+    const res = (await getOrderDetails.handler({ order_uuid: 'o1' }, fakeContext(apiReturning(dated)))) as any;
+    expect(res.order.expected_ship_by).toBe('2026-12-16T15:30:00Z');
+    const none = { order: { uuid: 'o2', expected_ship_by: null } };
+    const res2 = (await getOrderDetails.handler({ order_uuid: 'o2' }, fakeContext(apiReturning(none)))) as any;
+    expect(res2.order.expected_ship_by).toBeNull();
+  });
+
+  it('is absent for an order from any other provider', async () => {
+    const raw = { order: { uuid: 'o3', status: 'pending' } };
+    const res = (await getOrderDetails.handler({ order_uuid: 'o3' }, fakeContext(apiReturning(raw)))) as any;
+    expect('expected_ship_by' in res.order).toBe(false);
+  });
+});
