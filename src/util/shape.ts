@@ -2,7 +2,28 @@
 // `view_url` builders (tool spec §12 Q4 — every product/order/store result carries a link
 // back into apparelhub.ai so the agent can end with "see it here" instead of dumping JSON).
 
-const WEB_BASE = 'https://apparelhub.ai';
+// The web app that matches the API this server talks to: dev API -> dev UI. Only our own two
+// hosts are recognised; anything else keeps the production app (platform ai#1666: on the dev
+// stack every link pointed at production, where the dev uuid does not exist).
+const PROD_WEB = 'https://apparelhub.ai';
+const WEB_FOR_API_HOST: Record<string, string> = {
+  'api.apparelhub.ai': PROD_WEB,
+  'api.dev.apparelhub.ai': 'https://dev.apparelhub.ai',
+};
+let WEB_BASE = PROD_WEB;
+
+export function webBaseFor(apiBaseUrl: string | undefined): string {
+  try {
+    return WEB_FOR_API_HOST[new URL(String(apiBaseUrl)).hostname.toLowerCase()] ?? PROD_WEB;
+  } catch {
+    return PROD_WEB;
+  }
+}
+
+/** Called once when the server is created, from the API base it will call. */
+export function setWebBaseFromApi(apiBaseUrl: string | undefined): void {
+  WEB_BASE = webBaseFor(apiBaseUrl);
+}
 
 export const viewUrl = {
   product: (uuid: string): string => `${WEB_BASE}/merchandise/my-products/${uuid}`,

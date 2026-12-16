@@ -9,7 +9,7 @@ import { ApiClient, type FetchLike } from './http/client.js';
 import { ProgressReporter, type SendNotification } from './progress.js';
 import { Telemetry, type TelemetryEvent } from './telemetry.js';
 import { LocalImaging, type Imaging } from './image/imaging.js';
-import { isRecord } from './util/shape.js';
+import { isRecord, setWebBaseFromApi } from './util/shape.js';
 import { ToolRegistry } from './tools/registry.js';
 import { allTools } from './tools/index.js';
 import { toErrorPayload } from './errors.js';
@@ -55,6 +55,8 @@ export interface ServerDeps {
 }
 
 export function createServer(config: Config, deps: ServerDeps = {}): CreatedServer {
+  // view_url links point at the web app matching THIS server's API (dev API -> dev UI).
+  setWebBaseFromApi(config.baseUrl);
   const api = new ApiClient({
     apiKey: config.apiKey,
     baseUrl: config.baseUrl,
