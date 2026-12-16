@@ -325,7 +325,11 @@ export function mapHttpError(
       code: 'conflict',
       message: message ?? conflictCode ?? 'The request conflicts with the current state.',
       apiCode: conflictCode,
-      suggestion: 'Inspect the conflict and surface it to the user; do not force past it.',
+      // The platform's own suggestion wins when it sent one (ai#1687: a print-shop
+      // confirm_not_needed says to submit instead, which the generic advice hid).
+      suggestion:
+        extractField(body, 'suggestion') ??
+        'Inspect the conflict and surface it to the user; do not force past it.',
     });
   }
   if (status === 422) {

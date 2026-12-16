@@ -14,6 +14,8 @@ export const TOOL_TITLES: Readonly<Record<string, string>> = {
   check_fulfillment_connection: 'Check a fulfillment provider connection',
   list_connectable_providers: 'List connectable providers',
   connect_fulfillment_provider: 'Connect a fulfillment provider',
+  connect_print_shop: 'Connect your print shop',
+  get_print_shop: 'Your print shop',
   connect_sales_channel: 'Connect a sales channel',
   start_channel_connect: 'Start a browser connection',
   check_connection_status: 'Check connection status',

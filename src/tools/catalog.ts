@@ -374,10 +374,24 @@ export const findGarments = defineTool({
   },
 });
 
+/** The print shop this account works with (a linked client or the shop itself),
+ *  or undefined. Any failure is "no shop": the static guide still answers. */
+async function printShopOf(ctx: ToolContext): Promise<{ name: string } | undefined> {
+  try {
+    const me = await ctx.api.get('partner/me', { signal: ctx.signal });
+    if (!isRecord(me) || (me.role !== 'client' && me.role !== 'shop')) return undefined;
+    const partner = isRecord(me.partner) ? me.partner : {};
+    const brand = isRecord(partner.brand) ? partner.brand : {};
+    return { name: str(brand, 'display_name') ?? str(partner, 'display_name') ?? 'Your print shop' };
+  } catch {
+    return undefined;
+  }
+}
+
 export const recommendGarmentTool = defineTool({
   name: 'recommend_garment',
   description:
-    "Recommend a garment type for a design/use-case, encoding ApparelHub's garment trade-offs (BC 3001 vs Comfort Colors, budget vs premium, pricing floors). Returns a pick + rationale + alternatives. Advisory / knowledge-based.",
+    "Recommend a garment type for a design/use-case. For an account that works with a PRINT SHOP (a linked client, or the shop itself) it recommends from that shop's own catalog, the garments the shop actually prints, never a generic supplier pick. Otherwise it encodes ApparelHub's garment trade-offs (BC 3001 vs Comfort Colors, budget vs premium, pricing floors). Returns a pick + rationale + alternatives. Read-only.",
   inputSchema: z.object({
     design_uuid: z
       .string()
@@ -388,8 +402,47 @@ export const recommendGarmentTool = defineTool({
     target_audience: z.enum(['young_adult', 'mom_dad', 'athleisure', 'premium', 'auto']).optional(),
     budget_tier: z.enum(['budget', 'standard', 'premium', 'auto']).optional(),
   }),
-  annotations: { readOnlyHint: true, openWorldHint: false },
-  handler: async (input) => {
+  annotations: { readOnlyHint: true, openWorldHint: true },
+  handler: async (input, ctx) => {
+    // Platform ai#1684: a print shop's clients must be steered to the SHOP's
+    // garments, not to the static Printful/Printify picks below.
+    const shop = await printShopOf(ctx);
+    if (shop) {
+      const raw = await ctx.api.get('merchandise/find-garments', {
+        query: { providers: shop.name, limit: 25 },
+        signal: ctx.signal,
+      });
+      const rows = asArray(raw, 'results').filter(isRecord);
+      if (!rows.length) {
+        return {
+          recommendation: null,
+          print_shop: shop.name,
+          rationale:
+            `${shop.name} has no garments in its catalog yet, so there is nothing to recommend. ` +
+            'Ask the shop to add its garments; do not switch to another supplier.',
+          alternatives: [],
+        };
+      }
+      const isTee = (r: Record<string, unknown>) => /tee|t-shirt|shirt/i.test(String(r.name ?? ''));
+      const ordered = [...rows.filter(isTee), ...rows.filter((r) => !isTee(r))];
+      const pick = (r: Record<string, unknown>) => ({
+        provider: str(r, 'provider') ?? shop.name,
+        product_ref_id: str(r, 'product_ref_id'),
+        name: str(r, 'name'),
+        brand: str(r, 'brand'),
+        decoration_method: asArray(r.decoration_method),
+        ...(r.ships_to ? { ships_to: r.ships_to } : {}),
+      });
+      return {
+        recommendation: pick(ordered[0]!),
+        print_shop: shop.name,
+        rationale:
+          `You work with ${shop.name}, so this is from the garments ${shop.name} prints (a tee first when it ` +
+          'carries one). Check colours, sizes and costs with get_garment_details (provider and product_ref_id ' +
+          'as given) before building.',
+        alternatives: ordered.slice(1, 3).map(pick),
+      };
+    }
     return recommendGarment({ budget_tier: input.budget_tier, audience: input.target_audience });
   },
 });

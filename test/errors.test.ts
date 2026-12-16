@@ -158,6 +158,17 @@ describe('mapHttpError', () => {
     expect(e.code).toBe('conflict');
     expect(e.message).toContain('sales_channel_uniqueness');
   });
+  it("409 carries the platform's own suggestion when it sent one (ai#1687)", () => {
+    const e = mapHttpError(409, {
+      error_code: 'confirm_not_needed',
+      message: 'Print shop orders have no separate confirm step.',
+      suggestion: 'Use submit_order_to_fulfillment instead.',
+    });
+    expect(e.code).toBe('conflict');
+    expect(e.apiCode).toBe('confirm_not_needed');
+    expect(e.suggestion).toBe('Use submit_order_to_fulfillment instead.');
+    expect(mapHttpError(409, { error: 'x' }).suggestion).toMatch(/do not force past it/);
+  });
   it('409 keeps the broad conflict code so existing callers still match', () => {
     // upload's resume path treats a 409 as benign by matching code === 'conflict'.
     // Narrowing the code to the API's own would silently reroute that.
