@@ -445,8 +445,8 @@ describe('check_connection_status', () => {
 });
 
 describe('setup tool surface', () => {
-  it('exports all nine tools with sane annotations', () => {
-    expect(setupTools).toHaveLength(9);
+  it('exports all ten tools with sane annotations', () => {
+    expect(setupTools).toHaveLength(10);
     const readOnly = setupTools.filter((t) => t.annotations?.readOnlyHint).map((t) => t.name);
     expect(readOnly.sort()).toEqual(
       [
