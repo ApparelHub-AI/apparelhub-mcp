@@ -13,7 +13,7 @@
 #   private-ticket-refs.sh stdin             quiet; exit 1 if stdin matches
 # Exit 2 = grep error (callers treat any non-zero as a failure).
 set -uo pipefail
-RE='(^|[^a-z0-9])(a[i]|u[i]|infr[a]|certbo[t]|shopify-ap[p])[ ]?#[0-9]+|apparelhub-(a[i]|u[i]|a[i]-infrastructure|shopify-ap[p]|certbo[t]|too[l]s) ?#[0-9]+|github\.com/antoniomerca[d]o/|github\.com/apparelhub-ai/apparelhub-too[l]s|platform ?(backend )?(epic |ticket |issue |pr )?#[0-9]+|internal (ticket|issue) ?#[0-9]+'
+RE='(^|[^a-z0-9])(a[i]|u[i]|infr[a]|certbo[t]|shopify-ap[p])[ ]?#[0-9]+|apparelhub-(a[i]|u[i]|a[i]-[i]nfr[a]str[u]ct[u]r[e]|shopify-ap[p]|certbo[t]|too[l]s) ?#[0-9]+|g[i]th[u]b\.c[o]m/[a]nt[o]n[i]om[e]rc[a]d[o]/|g[i]th[u]b\.c[o]m/[a]pp[a]r[e]lh[u]b-[a][i]/[a]pp[a]r[e]lh[u]b-t[o][o]l[s]|platform ?(backend )?(epic |ticket |issue |pr )?#[0-9]+|internal (ticket|issue) ?#[0-9]+'
 case "${1:-}" in
   files) shift; grep -IinE "$RE" "$@" ;;
   stdin) grep -qiE "$RE" ;;
