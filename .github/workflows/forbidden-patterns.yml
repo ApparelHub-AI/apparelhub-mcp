@@ -94,12 +94,12 @@ jobs:
           fi
 
           # 5) Platform ticket references in their usual written forms: "ai", "platform
-          #    [epic]", "apparelhub-ai" or "internal ticket" followed by a hash and a number.
+          #    [epic]", the platform repo's name or "internal ticket", then a hash and a number.
           #    The platform tracker is private, so these numbers mean nothing to a
           #    reader and turn into release notes. The forms are not sensitive, so
           #    the pattern is inline here; this repo's OWN issue refs (#12, mcp#101)
           #    stay allowed. Matches are printed so they're easy to fix.
-          PRIVATE_TICKET_RE='(^|[^A-Za-z0-9])ai ?#[0-9]+|platform (backend )?(epic |ticket |issue |PR )?#[0-9]+|apparelhub-ai ?#[0-9]+|internal (ticket|issue) #[0-9]+'
+          PRIVATE_TICKET_RE='(^|[^A-Za-z0-9])ai ?#[0-9]+|platform (backend )?(epic |ticket |issue |PR )?#[0-9]+|apparelhub-a[i] ?#[0-9]+|internal (ticket|issue) #[0-9]+'
           if grep -InE "$PRIVATE_TICKET_RE" "${FILES[@]}"; then
             echo "::error::A private platform ticket reference is present (above). Describe the behaviour instead of citing the ticket."
             fail=1
@@ -125,7 +125,7 @@ jobs:
           fail=0
           MSGS=$(git log --format='%s%n%b' "$BASE_SHA".."$HEAD_SHA" 2>/dev/null || true)
           # Same platform-ticket forms as check 5 above (inline: not sensitive).
-          PRIVATE_TICKET_RE='(^|[^A-Za-z0-9])ai ?#[0-9]+|platform (backend )?(epic |ticket |issue |PR )?#[0-9]+|apparelhub-ai ?#[0-9]+|internal (ticket|issue) #[0-9]+'
+          PRIVATE_TICKET_RE='(^|[^A-Za-z0-9])ai ?#[0-9]+|platform (backend )?(epic |ticket |issue |PR )?#[0-9]+|apparelhub-a[i] ?#[0-9]+|internal (ticket|issue) #[0-9]+'
           if printf '%s' "$MSGS" | grep -qE "$PRIVATE_TICKET_RE"; then
             echo "::error::A private platform ticket reference appears in a COMMIT MESSAGE in this PR. Squash-merge with a clean message, or reword before merging."
             fail=1
