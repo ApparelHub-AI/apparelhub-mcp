@@ -89,7 +89,7 @@ export function mapTrackedListing(raw: unknown): Record<string, unknown> {
     product_sku: str(raw, 'product_sku') ?? null,
     variants: asArray(isRecord(raw) ? raw.variants : undefined).map(mapVariant),
     made_in_apparelhub: bool(raw, 'made_in_apparelhub') ?? productUuid !== null,
-    // Bound (#1332): the merchant's own listing, fulfilled by an ApparelHub product.
+    // Bound: the merchant's own listing, fulfilled by an ApparelHub product.
     bound: bool(raw, 'bound') ?? false,
     binding: isRecord(raw) && isRecord(raw.binding) ? raw.binding : null,
     product_uuid: productUuid,
@@ -301,7 +301,7 @@ export const listTrackedListings = defineTool({
   },
 });
 
-// Make a tracked listing fulfillable (#1332): bind it to one of our products. The merchant's
+// Make a tracked listing fulfillable: bind it to one of our products. The merchant's
 // channel listing is never written to; orders for it are then fulfilled through the product.
 const BIND_REFUSALS: Record<string, string> = {
   product_not_synced_to_provider:

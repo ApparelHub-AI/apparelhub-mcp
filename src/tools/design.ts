@@ -222,7 +222,7 @@ async function processTransparencyImpl(
 }
 
 interface TextOutcome {
-  /** `null` = UNKNOWN (OCR could not run), not "no text". See verifyTextImpl (#764). */
+  /** `null` = UNKNOWN (OCR could not run), not "no text". See verifyTextImpl. */
   has_text: boolean | null;
   detected_text: string;
   spelled_correctly: boolean | null;
@@ -254,7 +254,7 @@ async function verifyTextImpl(
   const hasText = normalizeText(detected).length > 0;
 
   if (!ocr.available) {
-    // UNKNOWN, not false (#764). When tesseract is missing, `detected` is '' and the
+    // UNKNOWN, not false. When tesseract is missing, `detected` is '' and the
     // old code derived has_text=false from it — asserting "this design contains no
     // text" when we never looked. An agent then skipped spell-checking a design
     // that plainly had text on it, which is worse than saying nothing: a confident
@@ -534,12 +534,12 @@ export const designApparel = defineTool({
     for (let i = 0; i < count; i += 1) {
       await ctx.progress.report(Math.round((i / count) * 100), `Design ${i + 1} of ${count}...`);
       // Ask for the green background ONLY when we are going to key it out.
-      // This was unconditional (#765), so `needs_transparency: false` — the
+      // This was unconditional, so `needs_transparency: false` — the
       // all-over-print case the tool description explicitly tells you to use —
       // produced a green-framed image that nothing then keyed, and the merchant
       // got a design with a green border printed edge to edge. It also made our
       // own boilerplate the bulk of the prompt for designs that never needed it,
-      // which is half of #766.
+      // which is half of the prompt-length problem.
       const prompt = needsTransparency
         ? augmentPromptForTransparency(input.prompt)
         : input.prompt.trim();

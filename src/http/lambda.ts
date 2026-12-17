@@ -272,7 +272,7 @@ async function settleWithin(
   }
 }
 
-// --- Modern-era probes (#1433) ---
+// --- Modern-era probes ---
 //
 // MCP revision 2026-07-28 drops the `initialize` handshake: every request carries its protocol
 // version (the MCP-Protocol-Version header and `_meta`), and `server/discover` replaces the
@@ -373,7 +373,7 @@ export function makeHandler(
     const eraProbe = method === 'POST' && isModernEraProbe(headerVersion, protocolVersion);
     // One structured line per request; path secrets are redacted to length + hash prefix.
     // `pv` + `client` show which clients send modern-era probes and, by the next line from the
-    // same client, whether they then fell back to initialize and connected (#1433).
+    // same client, whether they then fell back to initialize and connected.
     console.log(
       JSON.stringify({
         method,

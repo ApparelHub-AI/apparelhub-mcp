@@ -96,7 +96,7 @@ export async function runMockup(
     const status = str(s, 'status', 'processing_status') ?? 'unknown';
     const previews = asArray(isRecord(s) ? (s.previews ?? s.previews_by_job) : undefined);
     const previewUrl = firstPreviewUrl(previews);
-    // #1151 — absent when there is nothing to say, which is the common case.
+    // Absent when there is nothing to say, which is the common case.
     const designCheck =
       isRecord(s) && isRecord(s.design_check) ? (s.design_check as Record<string, unknown>) : undefined;
 

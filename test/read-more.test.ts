@@ -476,7 +476,7 @@ describe('order tool descriptions (review follow-up)', () => {
   });
 });
 
-describe('expected_ship_by (platform ai#1672)', () => {
+describe('expected_ship_by', () => {
   it("get_order_details carries a print shop order's expected ship date, null included", async () => {
     const dated = { order: { uuid: 'o1', expected_ship_by: '2026-12-16T15:30:00Z' } };
     const res = (await getOrderDetails.handler({ order_uuid: 'o1' }, fakeContext(apiReturning(dated)))) as any;

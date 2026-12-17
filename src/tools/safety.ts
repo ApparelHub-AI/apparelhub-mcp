@@ -73,7 +73,7 @@ export function scoreQuality(
     }
   }
 
-  // --- Visible artifacts (#763) ---
+  // --- Visible artifacts ---
   // verify_design_quality graded 100/100 on designs carrying a solid-black box and
   // a green chroma halo, because nothing measured either: the scorer only knew
   // about alpha, resolution and premultiply. A quality check that cannot see the

@@ -3,10 +3,10 @@ import { findGarments, getGarmentDetails } from '../src/tools/catalog.js';
 import { fakeContext } from './helpers/ctx.js';
 import { apiSequence } from './helpers/fakeFetch.js';
 
-// Platform ai#1588: a print shop's blank says so, with the exact print_method values
+// A print shop's blank says so, with the exact print_method values
 // create_product / update_product accept. Generic placeholder values only (Rule 13).
 
-describe('print shop fields (platform ai#1588)', () => {
+describe('print shop fields', () => {
   it('find_garments passes partner_shop + print_methods through for a print shop blank only', async () => {
     const { api } = apiSequence([
       {

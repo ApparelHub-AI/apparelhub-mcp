@@ -3,8 +3,8 @@
 // back into apparelhub.ai so the agent can end with "see it here" instead of dumping JSON).
 
 // The web app that matches the API this server talks to: dev API -> dev UI. Only our own two
-// hosts are recognised; anything else keeps the production app (platform ai#1666: on the dev
-// stack every link pointed at production, where the dev uuid does not exist).
+// hosts are recognised; anything else keeps the production app (on the dev stack
+// every link pointed at production, where the dev uuid does not exist).
 const PROD_WEB = 'https://apparelhub.ai';
 const WEB_FOR_API_HOST: Record<string, string> = {
   'api.apparelhub.ai': PROD_WEB,

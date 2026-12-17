@@ -3,7 +3,7 @@ import { updatePrintShopSettings } from '../src/tools/setup.js';
 import { fakeContext } from './helpers/ctx.js';
 import { apiSequence } from './helpers/fakeFetch.js';
 
-// Platform ai#1718: the print shop edits its own settings. Placeholder values only (Rule 13).
+// The print shop edits its own settings. Placeholder values only (Rule 13).
 
 describe('update_print_shop_settings', () => {
   it('PATCHes only the fields given and reports a pending production email', async () => {

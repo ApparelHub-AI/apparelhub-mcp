@@ -2,8 +2,8 @@ import { z } from 'zod';
 import { defineTool, type ToolDef } from './registry.js';
 import { asArray, bool, isRecord, str, viewUrl } from '../util/shape.js';
 
-// Cross-workspace copy/move for agency accounts (platform epic #410 / #424,
-// api-contract asset-transfer). These fill the capability gap where an agency
+// Cross-workspace copy/move for agency accounts (api-contract
+// asset-transfer). These fill the capability gap where an agency
 // managing several client workspaces needs to reuse a product or a design in
 // another workspace.
 //

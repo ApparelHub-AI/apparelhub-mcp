@@ -15,7 +15,7 @@ export const METRICS_NAMESPACE = 'ApparelHub/MCP';
 /** Bucket an HTTP status into a coarse outcome dimension (bounded cardinality).
  *
  *  `eraProbe` marks a request sent in the 2026-07-28 ("modern") protocol shape, which this
- *  server does not speak yet (#1433). Its 400 is the answer the spec asks of a legacy server
+ *  server does not speak yet. Its 400 is the answer the spec asks of a legacy server
  *  and is what tells a dual-era client to fall back to `initialize`, so it is NOT a client
  *  error and must not be counted as one: counting it there is what made the error-triage scan
  *  file it as a platform fault. */

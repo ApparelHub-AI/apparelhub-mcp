@@ -20,12 +20,12 @@ this package implements tool surface **v1**.
 
 ### Changed
 - `find_garments` / `get_garment_details`: a print shop's blank now carries `partner_shop: true` and
-  `print_methods`, the exact values `create_product` / `update_product` accept as `print_method`
-  (platform ai#1588). Not present for other providers. No tool description changed.
+  `print_methods`, the exact values `create_product` / `update_product` accept as `print_method`.
+  Not present for other providers. No tool description changed.
 
 ## [0.30.0] - 2026-12-16
 
-Print shop clients (platform epic #1578). Tool descriptions change, so claude.ai Always-allow
+Print shop clients. Tool descriptions change, so claude.ai Always-allow
 must be re-granted once after this release.
 
 ### Added
@@ -34,7 +34,7 @@ must be re-granted once after this release.
   allowed provider) and attached; it never guesses another provider
   (`not_a_print_shop_client`, `print_shop_provider_not_found`).
 - `get_print_shop`: whether the account is a print shop, a client of one, or neither; the shop's
-  name, its own white-label address `host_url`, and a client's allowed providers (platform ai#1647).
+  name, its own white-label address `host_url`, and a client's allowed providers.
 - `get_order_details`: a print shop order carries `expected_ship_by` (UTC; null when the shop set
   no turnaround).
 
@@ -46,10 +46,9 @@ must be re-granted once after this release.
 - `connect_fulfillment_provider`: the description points a print shop client to
   `connect_print_shop`.
 - `create_product` / `update_product`: optional `print_method` (dtg, dtf, screen, embroidery) for a
-  print shop's blank; a method the blank doesn't offer is refused, never swapped (platform ai#1588).
+  print shop's blank; a method the blank doesn't offer is refused, never swapped.
 - `delete_product`: the description says a product on an order is refused
-  (`product_has_orders`; archive it) and that a failed provider delete deletes nothing
-  (platform ai#1698).
+  (`product_has_orders`; archive it) and that a failed provider delete deletes nothing.
 
 ### Fixed
 - A 409 now keeps the platform's own `suggestion` instead of always replacing it with generic
@@ -249,7 +248,7 @@ must be re-granted once after this release.
 - Hosted server: requests sent in the 2026-07-28 protocol shape (for example a
   `server/discover` probe) are now counted under their own `legacy_fallback` outcome instead
   of `client_error`, and the access log records the requested protocol version and client
-  name (internal ticket #1433). The response itself is unchanged on purpose: a 400 with a
+  name. The response itself is unchanged on purpose: a 400 with a
   generic error body is what the spec tells a dual-era client to read as "fall back to
   `initialize`". Answering with `Method not found` or an `UnsupportedProtocolVersionError`
   would tell those clients this server speaks 2026-07-28, so they would stop falling back

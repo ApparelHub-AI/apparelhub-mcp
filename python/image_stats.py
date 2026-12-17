@@ -2,9 +2,9 @@
 """Print JSON stats about an image for the MCP verify_design_quality tool:
 size, mode, alpha presence, transparent ratio, corner alpha, whether the
 transparent pixels are white-premultiplied (Printful dark-halo guard), plus the
-two defect signals added for apparelhub-mcp#763.
+two defect signals below.
 
-#763: verify_design_quality graded 100/100 on designs carrying a solid-black box
+verify_design_quality graded 100/100 on designs carrying a solid-black box
 artifact and a visible green chroma halo. Nothing here measured either, so the
 scorer could not possibly have seen them — it only knew about alpha, resolution
 and premultiply. Two measurements close that:
@@ -147,7 +147,7 @@ def main() -> int:
     transparent = sum(1 for a in alpha_data if a == 0)
     corners = [px[0, 0][3], px[w - 1, 0][3], px[0, h - 1][3], px[w - 1, h - 1][3]]
 
-    # One sampling pass: premultiply check + chroma-halo ratio (#763).
+    # One sampling pass: premultiply check + chroma-halo ratio.
     premult_ok = True
     checked = 0
     opaque_sampled = 0
@@ -182,7 +182,7 @@ def main() -> int:
                 "transparent_ratio": transparent / n,
                 "corner_alpha": [int(c) for c in corners],
                 "premultiplied_white": bool(premult_ok if checked else True),
-                # #763 defect signals.
+                # defect signals.
                 "chroma_halo_ratio": chroma_halo_ratio,
                 "black_box_ratio": black_box_ratio,
             }

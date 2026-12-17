@@ -267,7 +267,7 @@ describe('tool surface', () => {
   });
 });
 
-describe('bind_tracked_listing / unbind_tracked_listing (#1332)', () => {
+describe('bind_tracked_listing / unbind_tracked_listing', () => {
   const input = { store_uuid: 's1', listing_uuid: 'l1', product_uuid: 'p1' };
 
   it('previews first and stops with what is still unmapped', async () => {

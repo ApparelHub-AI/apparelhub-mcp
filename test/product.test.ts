@@ -740,7 +740,7 @@ describe('update_product', () => {
   });
 });
 
-describe('print_method (platform ai#1588)', () => {
+describe('print_method', () => {
   it('update_product sends print_method, and null clears it', async () => {
     const { api, calls } = apiFrom([{}, {}]);
     await updateProduct.handler({ product_uuid: 'p1', changes: { print_method: 'screen' } }, fakeContext(api));
