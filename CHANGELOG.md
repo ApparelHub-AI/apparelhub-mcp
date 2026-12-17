@@ -9,6 +9,13 @@ this package implements tool surface **v1**.
 
 ## [Unreleased]
 
+## [0.30.1] - 2026-12-16
+
+### Changed
+- `find_garments` / `get_garment_details`: a print shop's blank now carries `partner_shop: true` and
+  `print_methods`, the exact values `create_product` / `update_product` accept as `print_method`
+  (platform ai#1588). Not present for other providers. No tool description changed.
+
 ## [0.30.0] - 2026-12-16
 
 Print shop clients (platform epic #1578). Tool descriptions change, so claude.ai Always-allow
