@@ -485,7 +485,7 @@ function mapOrderDetail(raw: unknown): Record<string, unknown> {
     if (isRecord(raw.delivery_summary)) out.delivery_summary = raw.delivery_summary;
     if (Array.isArray(raw.reprints) && raw.reprints.length) out.reprints = raw.reprints;
     if (isRecord(raw.channel_status)) out.channel_status = raw.channel_status;
-    // Platform ai#1672: a print shop order's expected ship date (null = the shop set
+    // A print shop order's expected ship date (null = the shop set
     // no turnaround). Absent for every other provider, so only copied when sent.
     if ('expected_ship_by' in raw) out.expected_ship_by = str(raw, 'expected_ship_by') ?? null;
   }

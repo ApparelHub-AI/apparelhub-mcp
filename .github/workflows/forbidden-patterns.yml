@@ -93,6 +93,15 @@ jobs:
             fi
           fi
 
+          # 5) Private platform references (ticket refs in their usual written forms,
+          #    links into private repos). The pattern lives ONCE, in
+          #    .github/scripts/private-ticket-refs.sh, shared with the PR-text step.
+          #    It isn't sensitive, so matches are printed to make them easy to fix.
+          if ! bash .github/scripts/private-ticket-refs.sh files "${FILES[@]}"; then
+            echo "::error::A private platform reference is present (above). Describe the behaviour instead of citing the ticket or linking the private repo."
+            fail=1
+          fi
+
           if [ "$fail" -ne 0 ]; then exit 1; fi
           echo "Rule 13 hygiene: clean."
 
@@ -112,6 +121,15 @@ jobs:
           # (never shell interpolation) so a malicious title can't inject.
           fail=0
           MSGS=$(git log --format='%s%n%b' "$BASE_SHA".."$HEAD_SHA" 2>/dev/null || true)
+          # Same rule as check 5 above (one shared script).
+          if ! printf '%s' "$MSGS" | bash .github/scripts/private-ticket-refs.sh stdin; then
+            echo "::error::A private platform reference appears in a COMMIT MESSAGE in this PR. Squash-merge with a clean message, or reword before merging."
+            fail=1
+          fi
+          if ! printf '%s\n%s' "${PR_TITLE:-}" "${PR_BODY:-}" | bash .github/scripts/private-ticket-refs.sh stdin; then
+            echo "::error::A private platform reference appears in the PR title or body. Edit the PR text."
+            fail=1
+          fi
           for PAT_NAME in FORBIDDEN_REFS FORBIDDEN_TERMS; do
             PAT=""
             [ "$PAT_NAME" = "FORBIDDEN_REFS" ] && PAT="${FORBIDDEN_REFS:-}"

@@ -3,7 +3,7 @@ import { connectPrintShop, setupTools } from '../src/tools/setup.js';
 import { fakeContext } from './helpers/ctx.js';
 import { apiSequence } from './helpers/fakeFetch.js';
 
-// Platform ai#1664: a print shop's client had no MCP tool to attach the shop to a
+// A print shop's client had no MCP tool to attach the shop to a
 // store (connect_fulfillment_provider wants a token the shop does not have).
 // Generic placeholder values only (Rule 13).
 
@@ -57,7 +57,7 @@ describe('connect_print_shop', () => {
   });
 });
 
-describe('get_print_shop (platform ai#1647)', () => {
+describe('get_print_shop', () => {
   it("shows a client's shop, its address and the providers it may use", async () => {
     const { getPrintShop } = await import('../src/tools/setup.js');
     const me = { ...linked, partner: { ...linked.partner, host_url: 'https://acme.example.test' },

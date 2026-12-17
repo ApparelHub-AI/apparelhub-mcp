@@ -283,7 +283,7 @@ describe('start_channel_connect', () => {
   // row alone. The tool named Shopify in its description while having no way
   // to pass a shop, so the very first call failed -- before the user ever saw
   // a link. Nothing caught it because nothing asserted the tool could supply
-  // what the backend required (#867).
+  // what the backend required.
   it('passes the merchant shop domain through for Shopify', async () => {
     const { api, calls } = apiRecording({ auth_url: 'https://your-store.myshopify.com/admin/oauth/authorize' });
     await startChannelConnect.handler(
@@ -353,7 +353,7 @@ describe('check_connection_status', () => {
   // and this reported false forever, because it only ever inspected
   // `fulfillment.connected`. The agent would poll out its whole budget and
   // then ask the user whether they had really authorized -- while the channel
-  // sat connected in readiness the entire time (#867).
+  // sat connected in readiness the entire time.
   it('sees a connected sales channel, not just fulfillment', async () => {
     const { api } = apiRecording({
       stores: [

@@ -4,7 +4,7 @@ import { ApiClient } from '../src/http/client.js';
 import { fakeContext } from './helpers/ctx.js';
 import { apiSequence, jsonResponse, noSleep, queueFetch } from './helpers/fakeFetch.js';
 
-// Platform ai#1684: recommend_garment was a static table, so a print shop's
+// recommend_garment was a static table, so a print shop's
 // linked client's agent was steered to Printful/Printify picks instead of the
 // garments its shop actually prints. Generic placeholder values only (Rule 13).
 

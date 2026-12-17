@@ -325,7 +325,7 @@ export function mapHttpError(
       code: 'conflict',
       message: message ?? conflictCode ?? 'The request conflicts with the current state.',
       apiCode: conflictCode,
-      // The platform's own suggestion wins when it sent one (ai#1687: a print-shop
+      // The platform's own suggestion wins when it sent one (a print-shop
       // confirm_not_needed says to submit instead, which the generic advice hid).
       suggestion:
         extractField(body, 'suggestion') ??

@@ -196,7 +196,7 @@ function normalizePrep(job: unknown, fallbackUuid: string, fallbackUrl: string):
 }
 
 /**
- * Compose the full per-placement print_data SERVER-SIDE (Garment Intelligence epic #549 Phase 3
+ * Compose the full per-placement print_data SERVER-SIDE (the platform's compose
  * endpoint + mcp#101 client cutover). Replaces the client's local recompose/face/solid pipeline:
  * the platform handles fill-vs-placed routing, face windows, solid sibling panels, transparent
  * per-face wraps, the resolution floor + background derivation, and interior blanking — so new
@@ -589,7 +589,7 @@ export const shipProduct = defineTool({
     }
 
     let previewJobUuid: string | undefined;
-    let designCheck: Record<string, unknown> | undefined;   // #1151
+    let designCheck: Record<string, unknown> | undefined;
     if (input.generate_mockup ?? true) {
       const m = await runMockup(
         ctx.api,
@@ -605,7 +605,7 @@ export const shipProduct = defineTool({
         { progress: ctx.progress, signal: ctx.signal, workspace: ws },
       );
       previewJobUuid = m.job_uuid;
-      // #1151: an opaque background on a placed print renders as a coloured
+      // An opaque background on a placed print renders as a coloured
       // rectangle on the garment. Surfaced BEFORE the product is created, and
       // as a warning rather than a refusal, because an unattended run that
       // stops dead is worse than one that ships something it flagged. This has
@@ -828,7 +828,7 @@ export const createProduct = defineTool({
       mockupVariantIds = mockupIdsCoveringColors(garment.matrix);
     }
     let previewJobUuid: string | undefined;
-    let designCheck: Record<string, unknown> | undefined;   // #1151
+    let designCheck: Record<string, unknown> | undefined;
     let mockupStatus: 'generated' | 'skipped' = 'skipped';
     if (wantMockup && mockupVariantIds.length) {
       const m = await runMockup(
@@ -844,7 +844,7 @@ export const createProduct = defineTool({
       );
       previewJobUuid = m.job_uuid;
       mockupStatus = 'generated';
-      designCheck = m.design_check;   // #1151, same reasoning as ship_product
+      designCheck = m.design_check;   // same reasoning as ship_product
     } else if (wantMockup) {
       warnings.push(
         'generate_mockup was requested but no representative variant ids could be derived for this garment, so it will use the raw design as its display image. Pass mockup_variant_ids, or use ship_product (it resolves variants then generates the mockup).',
@@ -863,7 +863,7 @@ export const createProduct = defineTool({
         print_data: threadColors
           ? withThreadColorOptions(printData, garment.area.provider_ref_id, threadColors)
           : printData,
-        // Platform ai#1588: only sent when chosen (the platform refuses it off a print shop's blank).
+        // Only sent when chosen (the platform refuses it off a print shop's blank).
         ...(input.print_method ? { print_method: input.print_method } : {}),
       },
       workspace: ws,

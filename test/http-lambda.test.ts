@@ -300,7 +300,7 @@ describe('lambda handler OAuth bearer resolution (#41)', () => {
   });
 });
 
-// --- #1433: modern-era (2026-07-28) probes must keep falling back to initialize ---
+// --- modern-era (2026-07-28) probes must keep falling back to initialize ---
 //
 // Spec, Streamable HTTP "Backward Compatibility": a dual-era client sends a modern request
 // first; on 400 it falls back to `initialize` ONLY IF the body is not a recognized modern
@@ -333,7 +333,7 @@ function modernEvent(method: string, params: Record<string, unknown> = {}): Func
   return ev;
 }
 
-describe('modern-era probes fall back to initialize (#1433)', () => {
+describe('modern-era probes fall back to initialize', () => {
   let lines: string[];
   beforeEach(() => {
     lines = [];

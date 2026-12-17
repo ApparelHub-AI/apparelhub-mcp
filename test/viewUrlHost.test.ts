@@ -3,7 +3,7 @@ import { setWebBaseFromApi, viewUrl, webBaseFor } from '../src/util/shape.js';
 import { createServer } from '../src/server.js';
 import { loadConfig } from '../src/config.js';
 
-// Platform ai#1666: on the dev stack (hosted dev, or the local dev launcher) every view_url
+// On the dev stack (hosted dev, or the local dev launcher) every view_url
 // pointed at production, where the dev object does not exist.
 
 afterEach(() => setWebBaseFromApi('https://api.apparelhub.ai/agents/v1'));

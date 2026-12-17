@@ -166,7 +166,7 @@ export function isFallbackableError(err: unknown): boolean {
   // A prompt-length rejection is model-SPECIFIC: the identical prompt succeeds on a
   // model with a longer limit, which is exactly what fallback is for. Without this
   // the whole generation died on the first rung even though five other models
-  // would have accepted it (#766). Checked before the message heuristic below
+  // would have accepted it. Checked before the message heuristic below
   // because these arrive as an http_error/generation_failed, not a rate limit.
   if (isPromptTooLongError(err)) return true;
   if (err.code === 'generation_failed') return RATE_LIMIT_MESSAGE_RE.test(err.message);
@@ -278,7 +278,7 @@ export function providerOf(source: string): string | undefined {
 // Lesson 9b in as few characters as it can be said. The previous wording ran 331
 // characters, so our own boilerplate was the majority of a typical design prompt
 // and pushed it past Nano Banana's limit — five other models accepted the same
-// request, which made it read as "Nano Banana is broken" (#766).
+// request, which made it read as "Nano Banana is broken".
 //
 // Every clause that remains is load-bearing: flat and uniform (models otherwise
 // shade or vignette it), the exact hex (a lime/sage green will not key cleanly),
@@ -293,7 +293,7 @@ const GREEN_BG_HINT =
  *  key it out afterward. Idempotent (skips if the prompt already asks for a green background).
  *
  *  ⚠️ Only call this when the design will actually be keyed. Appending it for an
- *  all-over print produced a green-framed image that nothing then keyed out (#765). */
+ *  all-over print produced a green-framed image that nothing then keyed out. */
 export function augmentPromptForTransparency(prompt: string): string {
   if (/#?00ff00|(solid|bright) green background/i.test(prompt)) return prompt.trim();
   return `${prompt.trim()} ${GREEN_BG_HINT}`;
@@ -305,7 +305,7 @@ export function augmentPromptForTransparency(prompt: string): string {
  *  same model can never succeed, but the same prompt on a model with a longer limit
  *  will. So it IS fallbackable — and it must never be reported to the agent as "the
  *  model is rate limiting" or "the model is down", because neither is true and both
- *  send the agent to the wrong remedy (#766). */
+ *  send the agent to the wrong remedy. */
 export function isPromptTooLongError(err: unknown): boolean {
   if (!(err instanceof AhError)) return false;
   return /request too long|prompt (is )?too long|too many tokens|maximum context/i.test(

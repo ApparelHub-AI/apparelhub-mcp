@@ -138,7 +138,7 @@ describe('update_product tiktok_listing overrides', () => {
   });
 });
 
-describe('remediation when TikTok offers no recommendation (#976)', () => {
+describe('remediation when TikTok offers no recommendation', () => {
   it('passes requirements, building blocks and candidates straight through', async () => {
     const enriched = {
       integration_uuid: 'int-1',

@@ -392,7 +392,7 @@ export const checkConnectionStatus = defineTool({
       ? stores.filter((s) => isRecord(s) && s.uuid === input.store_uuid)
       : stores;
 
-    // Sales channels were invisible here until #867: this only ever read
+    // Sales channels were invisible here before: this only ever read
     // `fulfillment.connected`, so a Shopify or TikTok connect could complete
     // and the poll would report false forever. The agent would wait out its
     // timeout and ask the user whether they had really authorized -- while the
@@ -545,7 +545,7 @@ export const updatePrintShopSettings = defineTool({
   }),
   annotations: { openWorldHint: true },
   handler: async (input, ctx) => {
-    // Platform ai#1718: PATCH /partner/me (shop self-serve).
+    // PATCH /partner/me (shop self-serve).
     const { workspace, ...fields } = input;
     const body = Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined));
     if (Object.keys(body).length === 0) {
@@ -566,7 +566,7 @@ export const getPrintShop = defineTool({
   inputSchema: z.object({ workspace: WORKSPACE }),
   annotations: { readOnlyHint: true, openWorldHint: true },
   handler: async (input, ctx) => {
-    // Platform ai#1647 (D8): /partner/me carries the shop's address (host_url); no tool showed it.
+    // /partner/me carries the shop's address (host_url); no tool showed it.
     const me = await ctx.api.get('partner/me', { workspace: input.workspace, signal: ctx.signal });
     const role = isRecord(me) ? str(me, 'role') ?? 'none' : 'none';
     if (role !== 'client' && role !== 'shop') return { role: 'none' };
@@ -596,7 +596,7 @@ export const connectPrintShop = defineTool({
   }),
   annotations: { openWorldHint: true },
   handler: async (input, ctx) => {
-    // Platform ai#1664: connect_fulfillment_provider needs an API token, and the print shop
+    // connect_fulfillment_provider needs an API token, and the print shop
     // has none, so an agent had no tool to attach the shop to a store.
     const me = await ctx.api.get('partner/me', { workspace: input.workspace, signal: ctx.signal });
     if (!isRecord(me) || (me.role !== 'client' && me.role !== 'shop')) {
@@ -612,7 +612,7 @@ export const connectPrintShop = defineTool({
     const raw = await ctx.api.get('merchandise/providers', { workspace: input.workspace, signal: ctx.signal });
     const providers = asArray(raw, 'providers', 'merchandise_providers').filter(isRecord);
     const allowed = asArray(isRecord(me) ? me.allowed_provider_uuids : undefined).map(String);
-    // The platform names the print-shop provider after the shop (#1663) for this account.
+    // The platform names the print-shop provider after the shop for this account.
     const byName = providers.filter((p) => shopName && str(p, 'name') === shopName);
     const pick = byName.length === 1 ? byName[0] : providers.find((p) => allowed.length === 1 &&
       str(p, 'uuid') === allowed[0]);

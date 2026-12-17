@@ -71,7 +71,7 @@ async function resolveProviderUuid(
 }
 
 /**
- * How a garment can be decorated, in provider-neutral terms (platform #758).
+ * How a garment can be decorated, in provider-neutral terms.
  *
  * Carried through EVERY catalog projection deliberately. The failure this comes
  * from: an agent found one provider's headwear was embroidery-only and reported
@@ -85,7 +85,7 @@ async function resolveProviderUuid(
  * intact through this layer.
  */
 /**
- * Platform ai#1588: a print shop's blank carries `partner_shop: true` and
+ * A print shop's blank carries `partner_shop: true` and
  * `print_methods`, the exact (lowercase) values create_product / update_product
  * accept as `print_method`. Only passed through for a print shop's blank.
  */
@@ -367,7 +367,7 @@ export const findGarments = defineTool({
     // providers_searched / providers_unavailable / warnings are passed through
     // verbatim. They carry the only thing the result list cannot say on its own:
     // what was NOT looked at. An agent that reports "no printable hat exists"
-    // after searching two of three providers is repeating the #757 mistake with
+    // after searching two of three providers is repeating the "no hat is possible" mistake with
     // better data, so the coverage has to travel with the answer.
     const passthrough = (key: string) =>
       isRecord(raw) && Array.isArray(raw[key]) ? { [key]: raw[key] } : {};
@@ -417,7 +417,7 @@ export const recommendGarmentTool = defineTool({
   }),
   annotations: { readOnlyHint: true, openWorldHint: true },
   handler: async (input, ctx) => {
-    // Platform ai#1684: a print shop's clients must be steered to the SHOP's
+    // A print shop's clients must be steered to the SHOP's
     // garments, not to the static Printful/Printify picks below.
     const shop = await printShopOf(ctx);
     if (shop) {

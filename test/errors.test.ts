@@ -158,7 +158,7 @@ describe('mapHttpError', () => {
     expect(e.code).toBe('conflict');
     expect(e.message).toContain('sales_channel_uniqueness');
   });
-  it("409 carries the platform's own suggestion when it sent one (ai#1687)", () => {
+  it("409 carries the platform's own suggestion when it sent one", () => {
     const e = mapHttpError(409, {
       error_code: 'confirm_not_needed',
       message: 'Print shop orders have no separate confirm step.',
@@ -250,7 +250,7 @@ describe('mapHttpError', () => {
   });
 
   it('429 provider_rate_limited never reads as a bad credential', () => {
-    // The whole point of #1168: a throttle must not send anyone to replace a
+    // The whole point: a throttle must not send anyone to replace a
     // token that was fine.
     const e = mapHttpError(429, { error: 'provider_rate_limited', provider: 'Printify' }, '12');
     expect(e.suggestion).toMatch(/not a bad token/i);

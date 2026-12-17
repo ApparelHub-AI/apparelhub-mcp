@@ -3,7 +3,7 @@ import { AhError } from '../errors.js';
 import { defineTool, type ToolDef } from './registry.js';
 import { asArray, bool, isRecord, num, str, total, viewUrl } from '../util/shape.js';
 
-// Post-sale fulfillment-issue tools (platform epic #510): report a defect on a fulfilled
+// Post-sale fulfillment-issue tools: report a defect on a fulfilled
 // order (doesn't match the approved mockup, damaged, wrong item, ...), get the provider-ready
 // problem report + dashboard deep-link, track the provider claim to resolution, and create a
 // one-click replacement (reship) order.
@@ -20,8 +20,8 @@ import { asArray, bool, isRecord, num, str, total, viewUrl } from '../util/shape
 //     /orders/{uuid} in the platform router, so the two GET modes never collide.
 //   - GET   orders/issues/{issue}?include_report=true  -> {issue} (+ issue.provider_report).
 //   - POST  orders/issues/{issue}/submit-upstream      {provider_claim_ref?} -> {message, issue,
-//     provider_report}. Providers accept problem reports ONLY in their own dashboards (verified
-//     #511), within ~30 days of delivery — so "submit" records the filing + hands back the
+//     provider_report}. Providers accept problem reports ONLY in their own dashboards (verified),
+//     within ~30 days of delivery — so "submit" records the filing + hands back the
 //     copyable summary + dashboard deep-link; it cannot file via API.
 //   - POST  orders/issues/{issue}/resolve              {resolution_type, notes?} -> {message, issue}.
 //   - POST  orders/issues/{issue}/replacement-order    -> 201 {message, issue,

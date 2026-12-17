@@ -1,5 +1,5 @@
 /**
- * apparelhub-mcp #763, #764, #765, #766.
+ * Design-quality fixes.
  *
  * One theme: each tool answered CONFIDENTLY and WRONGLY, which is worse than not
  * answering. A 100/100 on a defective design, a "no text" on a design covered in
@@ -50,10 +50,10 @@ function fakeImaging(over: Partial<Imaging> = {}): Imaging {
 }
 
 // --------------------------------------------------------------------------
-// #763 — 100/100 on visibly defective designs
+// 100/100 on visibly defective designs
 // --------------------------------------------------------------------------
 
-describe('#763 scoreQuality sees visible defects', () => {
+describe('scoreQuality sees visible defects', () => {
   it('still scores a genuinely clean design 100', () => {
     const r = scoreQuality(cleanStats);
     expect(r.quality_score).toBe(100);
@@ -118,10 +118,10 @@ describe('#763 scoreQuality sees visible defects', () => {
 });
 
 // --------------------------------------------------------------------------
-// #764 — has_text was false when OCR simply could not look
+// has_text was false when OCR simply could not look
 // --------------------------------------------------------------------------
 
-describe('#764 has_text distinguishes "no text" from "unknown"', () => {
+describe('has_text distinguishes "no text" from "unknown"', () => {
   it('returns null, not false, when OCR is unavailable', async () => {
     const res = (await verifyDesignText.handler(
       { image_uuid: 'i1', image_url: 'https://cdn.example/x.png' },
@@ -165,10 +165,10 @@ describe('#764 has_text distinguishes "no text" from "unknown"', () => {
 });
 
 // --------------------------------------------------------------------------
-// #765 — the green fragment was appended even when nothing would key it
+// The green fragment was appended even when nothing would key it
 // --------------------------------------------------------------------------
 
-describe('#765 design_apparel only asks for green when it will key it', () => {
+describe('design_apparel only asks for green when it will key it', () => {
   /** Drive design_apparel and return the prompt that reached POST images/generate. */
   async function promptSentFor(input: Record<string, unknown>): Promise<string> {
     const { fetchImpl, calls } = queueFetch([
@@ -211,10 +211,10 @@ describe('#765 design_apparel only asks for green when it will key it', () => {
 });
 
 // --------------------------------------------------------------------------
-// #766 — Nano Banana rejected ~440-char prompts five other models accepted
+// Nano Banana rejected ~440-char prompts five other models accepted
 // --------------------------------------------------------------------------
 
-describe('#766 prompt length', () => {
+describe('prompt length', () => {
   it('keeps our boilerplate small enough to leave room for the design', () => {
     // The old hint was 331 chars, so OUR text was the majority of a typical
     // prompt and pushed it past Nano Banana's limit.

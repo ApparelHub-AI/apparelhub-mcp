@@ -3,7 +3,7 @@ import { browseCatalog, findGarments, getGarmentDetails } from '../src/tools/cat
 import { fakeContext } from './helpers/ctx.js';
 import { apiSequence } from './helpers/fakeFetch.js';
 
-// Platform epic #757: an agent found one provider's headwear was embroidery-only
+// An agent found one provider's headwear was embroidery-only
 // and reported "no hat is possible" as settled fact, while the same account
 // carried DTF-printed caps on another provider. These tests pin the parts of the
 // tool surface that make repeating that mistake harder.
