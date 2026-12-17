@@ -84,6 +84,17 @@ async function resolveProviderUuid(
  * when absent (rather than coercing to false) is what keeps that distinction
  * intact through this layer.
  */
+/**
+ * Platform ai#1588: a print shop's blank carries `partner_shop: true` and
+ * `print_methods`, the exact (lowercase) values create_product / update_product
+ * accept as `print_method`. Only passed through for a print shop's blank.
+ */
+function printShopFields(raw: unknown): Record<string, unknown> {
+  if (!isRecord(raw) || raw.partner_shop !== true) return {};
+  const methods = asArray(raw.print_methods).filter((m): m is string => typeof m === 'string');
+  return { partner_shop: true, print_methods: methods };
+}
+
 function decorationFields(raw: unknown): Record<string, unknown> {
   if (!isRecord(raw)) return {};
   const methods = asArray(raw.decoration_method).filter(
@@ -257,6 +268,7 @@ export const getGarmentDetails = defineTool({
         image_url: str(g, 'image_url', 'thumbnail_url', 'image'),
         ...decorationFields(g),
         ...shipsToField(g),
+        ...printShopFields(g),
       },
       variants: asArray(variantsRaw).map(mapVariant),
       print_templates: asArray(templatesRaw).map(mapTemplate),
@@ -349,6 +361,7 @@ export const findGarments = defineTool({
       variant_count: num(r, 'variant_count'),
       ...decorationFields(r),
       ...shipsToField(r),
+      ...printShopFields(r),
     }));
 
     // providers_searched / providers_unavailable / warnings are passed through
