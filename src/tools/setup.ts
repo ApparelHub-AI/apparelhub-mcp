@@ -511,6 +511,54 @@ export const checkFulfillmentConnection = defineTool({
   },
 });
 
+export const updatePrintShopSettings = defineTool({
+  name: 'update_print_shop_settings',
+  description:
+    "For a PRINT SHOP account (get_print_shop role `shop`, Director role): set where the shop ships (`ships_to`), its turnaround in business days, pickup-only and the pickup address, and the production email job mail goes to. Send only the fields to change. A new `production_email` is NOT applied straight away: a confirmation link is emailed to the new address and jobs keep going to the current one until it is opened (`production_email_pending` in the result); tell the user to open that email. Status, terms, capabilities and the shop's address/host are ApparelHub's to change (`admin_only_field`).",
+  inputSchema: z.object({
+    ships_to: z
+      .object({
+        countries: z.array(z.string().length(2)),
+        regions: z.record(z.string().length(2), z.array(z.string())).optional(),
+      })
+      .nullable()
+      .optional()
+      .describe('Countries (ISO-2) and optional regions per country, e.g. {"countries":["US"],"regions":{"US":["NC","SC"]}}.'),
+    turnaround_days: z.number().int().min(0).max(365).nullable().optional(),
+    pickup_only: z.boolean().optional(),
+    pickup_address: z
+      .object({
+        name: z.string().optional(),
+        address1: z.string(),
+        address2: z.string().optional(),
+        city: z.string(),
+        state: z.string().optional(),
+        zip: z.string().optional(),
+        country: z.string().length(2).optional(),
+        hours: z.string().optional(),
+        notes: z.string().optional(),
+      })
+      .nullable()
+      .optional(),
+    production_email: z.string().email().nullable().optional(),
+    workspace: WORKSPACE,
+  }),
+  annotations: { openWorldHint: true },
+  handler: async (input, ctx) => {
+    // Platform ai#1718: PATCH /partner/me (shop self-serve).
+    const { workspace, ...fields } = input;
+    const body = Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined));
+    if (Object.keys(body).length === 0) {
+      throw new AhError({ code: 'bad_request', message: 'Send at least one setting to change.' });
+    }
+    const raw = await ctx.api.patch('partner/me', { body, workspace, signal: ctx.signal });
+    return {
+      changed: isRecord(raw) && Array.isArray(raw.changed) ? raw.changed : [],
+      production_email_pending: isRecord(raw) ? (str(raw, 'production_email_pending') ?? null) : null,
+    };
+  },
+});
+
 export const getPrintShop = defineTool({
   name: 'get_print_shop',
   description:
@@ -597,6 +645,7 @@ export const setupTools = [
   connectFulfillmentProvider,
   connectPrintShop,
   getPrintShop,
+  updatePrintShopSettings,
   connectSalesChannel,
   startChannelConnect,
   checkConnectionStatus,

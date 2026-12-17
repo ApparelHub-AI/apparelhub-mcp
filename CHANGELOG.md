@@ -9,6 +9,13 @@ this package implements tool surface **v1**.
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-16
+
+### Added
+- `update_print_shop_settings`: a print shop sets where it ships, its turnaround, pickup-only and the
+  pickup address, and its production email. A new production email is confirmed by
+  email before job mail uses it (`production_email_pending`). New tool: grant it once in claude.ai.
+
 ## [0.30.1] - 2026-12-16
 
 ### Changed
