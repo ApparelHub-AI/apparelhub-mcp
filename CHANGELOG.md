@@ -9,6 +9,29 @@ this package implements tool surface **v1**.
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-18
+
+A print shop's own agent can work its production queue, and a print shop's clients see where
+its fulfillment reaches. New tools and changed descriptions, so claude.ai Always-allow must be
+re-granted once after this release.
+
+### Added
+- `list_production_jobs`, `get_production_job`, `update_production_job`, `ship_production_jobs`: for a
+  print shop account. List the queue (by state), open a job (the buyer's ship-to and the print files as
+  the signed, short-lived links the platform returns), move a job (accept, start, printed,
+  ready_for_pickup, picked_up, problem, resume, cancel; problem and cancel need a reason), and ship jobs
+  in one parcel with a tracking number. Shipping is safe to retry: jobs already shipped with the same
+  tracking number are left as they are, and one shipped with a different number is refused.
+  `update_production_job` doesn't ship; `ship_production_jobs` does.
+- `get_product`: one product in full, including `fulfillment_constraints` for a product made on a print
+  shop's blank (where the shop ships, pickup only, turnaround, print methods, ready-made notes).
+
+### Changed
+- `sync_to_channel` and `ship_product` pass through `fulfillment_warnings` when a product's fulfillment
+  can't reach all of a channel's buyers (a print shop that ships to some regions only, or is pickup
+  only). The listing still goes through; orders outside that reach are held.
+- `check_setup_readiness`: the description says a print shop store carries `constraints`.
+
 ## [0.31.0] - 2026-12-16
 
 ### Added

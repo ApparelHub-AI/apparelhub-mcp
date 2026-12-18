@@ -171,7 +171,7 @@ environment.
 
 ## Tools
 
-139 tools. [`docs/TOOLS.md`](./docs/TOOLS.md) walks through the core groups; call `tools/list` from
+144 tools. [`docs/TOOLS.md`](./docs/TOOLS.md) walks through the core groups; call `tools/list` from
 your agent for the authoritative live schemas.
 
 - **Setup & connect** — `check_setup_readiness` (what the account has, what it needs, the single
