@@ -446,6 +446,18 @@ const CHANNEL_SYNC_HEALABLE_STATUS = new Set([400, 404, 409, 422]);
  * neutral `synced` rather than guessing: "it synced and we cannot confirm
  * draft vs live" is true, and `synced_as_draft` would not be.
  */
+/**
+ * Where this product's fulfillment can't deliver to the channel's buyers
+ * (a print shop that ships to some regions only, or is pickup only). The
+ * platform returns machine-readable entries with the listing; they are passed
+ * through unchanged. Never a refusal: the listing went through, and orders
+ * outside the provider's reach are held at submit.
+ */
+function readFulfillmentWarnings(r: unknown): Record<string, unknown>[] {
+  const details = isRecord(r) && isRecord(r.sync_details) ? r.sync_details : undefined;
+  return asArray(details?.fulfillment_warnings).filter(isRecord);
+}
+
 function readAppliedListingState(r: unknown): {
   syncStatus: 'synced_as_live' | 'synced_as_draft' | 'synced';
   warnings: string[];
@@ -704,12 +716,14 @@ export const shipProduct = defineTool({
           );
           // Same fix as sync_to_channel: report the channel's state, not ours.
           const appliedState = readAppliedListingState(r);
+          const fulfillmentWarnings = readFulfillmentWarnings(r);
           channelResults.push({
             integration_uuid: ch.integration_uuid,
             status: appliedState.syncStatus,
             requested_listing_state: state,
             listing_url: str(r, 'listing_url', 'external_url', 'url'),
             ...(appliedState.warnings.length ? { warnings: appliedState.warnings } : {}),
+            ...(fulfillmentWarnings.length ? { fulfillment_warnings: fulfillmentWarnings } : {}),
           });
         } catch (err) {
           channelResults.push({
@@ -1008,7 +1022,7 @@ export const syncToFulfillment = defineTool({
 export const syncToChannel = defineTool({
   name: 'sync_to_channel',
   description:
-    'Sync one product to a sales channel (WooCommerce/Shopify/Wix) as a listing. PREREQUISITE: the product must first be associated with the store AND synced to its fulfillment provider — call sync_to_fulfillment(product_uuid, store_uuid) FIRST (it does the store association too). If that prerequisite is missing, this tool now AUTO-HEALS it (associate + fulfillment-sync, then retries once) instead of failing with "product not associated with store" — but the clean, explicit order is sync_to_fulfillment then sync_to_channel, and ship_product does the whole pipeline in one call. Defaults to DRAFT — only push live when the user explicitly asks.',
+    'Sync one product to a sales channel (WooCommerce/Shopify/Wix) as a listing. PREREQUISITE: the product must first be associated with the store AND synced to its fulfillment provider — call sync_to_fulfillment(product_uuid, store_uuid) FIRST (it does the store association too). If that prerequisite is missing, this tool now AUTO-HEALS it (associate + fulfillment-sync, then retries once) instead of failing with "product not associated with store" — but the clean, explicit order is sync_to_fulfillment then sync_to_channel, and ship_product does the whole pipeline in one call. Defaults to DRAFT — only push live when the user explicitly asks. If the product\'s fulfillment can\'t reach all of this channel\'s buyers (a print shop that ships to some regions only, or is pickup only), the result carries `fulfillment_warnings` (code, provider_ships_to, message): tell the user; the listing still went through, and orders outside that reach are held.',
   inputSchema: z.object({
     product_uuid: z.string().min(1),
     store_uuid: z.string().min(1),
@@ -1062,6 +1076,7 @@ export const syncToChannel = defineTool({
     // "draft" listing live still returned `synced_as_draft` and the agent told
     // its operator the publish gate had held.
     const applied = readAppliedListingState(r);
+    const fulfillmentWarnings = readFulfillmentWarnings(r);
     return {
       product_uuid: input.product_uuid,
       integration_uuid: input.integration_uuid,
@@ -1071,6 +1086,7 @@ export const syncToChannel = defineTool({
       ...(warnings.length || applied.warnings.length
         ? { warnings: [...warnings, ...applied.warnings] }
         : {}),
+      ...(fulfillmentWarnings.length ? { fulfillment_warnings: fulfillmentWarnings } : {}),
     };
   },
 });

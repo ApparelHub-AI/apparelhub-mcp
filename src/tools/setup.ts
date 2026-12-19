@@ -99,7 +99,7 @@ function guidanceFor(readiness: Record<string, unknown>): string {
 export const checkSetupReadiness = defineTool({
   name: 'check_setup_readiness',
   description:
-    'What this account already has, what it still needs, and the single next action to take. Returns ready_to_design / ready_to_fulfill / ready_to_sell, a per-store breakdown, and an ordered next_steps list. Start here for any first-time setup, and call it again after each connection to confirm the state actually changed. Read-only, makes no provider calls, and is safe to poll.',
+    'What this account already has, what it still needs, and the single next action to take. Returns ready_to_design / ready_to_fulfill / ready_to_sell, a per-store breakdown, and an ordered next_steps list. Start here for any first-time setup, and call it again after each connection to confirm the state actually changed. Read-only, makes no provider calls, and is safe to poll. For a store on a PRINT SHOP, its fulfillment carries `constraints` (where the shop ships, pickup only, turnaround, with ready-made `notes`): tell the user before they sell outside it.',
   inputSchema: z.object({ workspace: WORKSPACE }),
   annotations: { readOnlyHint: true, openWorldHint: true },
   handler: async (input, ctx) => {

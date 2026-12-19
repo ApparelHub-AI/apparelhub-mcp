@@ -582,12 +582,44 @@ export const listMyWorkspaces = defineTool({
   },
 });
 
+export const getProduct = defineTool({
+  name: 'get_product',
+  description:
+    "One product in full: its variants (color/size/price), fulfillment and channel status, and, for a product made on a PRINT SHOP's blank, `fulfillment_constraints`: where the shop ships (`ships_to`, ISO countries or COUNTRY-REGION), whether it is pickup only (with the pickup city), its turnaround, the blank's print methods (offered / chosen) and `notes` with ready-made sentences. Read it before listing a print-shop product, and tell the user about any limit: orders from outside `ships_to` are held, not sent. Read-only.",
+  inputSchema: z.object({
+    product_uuid: z.string().min(1).describe('Product uuid (from list_my_products).'),
+    workspace: z.string().optional(),
+  }),
+  annotations: { readOnlyHint: true, openWorldHint: true },
+  handler: async (input, ctx) => {
+    const raw = await ctx.api.get(`product/${encodeURIComponent(input.product_uuid)}`, {
+      workspace: input.workspace,
+      signal: ctx.signal,
+    });
+    const product = mapProductListItem(raw);
+    product.description = isRecord(raw) ? str(raw, 'description') : undefined;
+    product.variants = asArray(isRecord(raw) ? raw.variants : undefined)
+      .filter(isRecord)
+      .map((v) => ({
+        name: str(v, 'name'),
+        color: str(v, 'color'),
+        size: str(v, 'size'),
+        price: num(v, 'price'),
+      }));
+    if (isRecord(raw) && isRecord(raw.fulfillment_constraints)) {
+      product.fulfillment_constraints = raw.fulfillment_constraints;
+    }
+    return { product };
+  },
+});
+
 export const readTools: ToolDef[] = [
   listMyWorkspaces,
   listMyStores,
   listMyDesigns,
   getDesignCollection,
   listMyProducts,
+  getProduct,
   listMyOrders,
   getOrderDetails,
 ];
