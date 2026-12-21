@@ -475,6 +475,7 @@ describe('add_variants', () => {
   it('resolves ids from provider options and warns on the AQUA trap', async () => {
     const { api } = apiFrom([
       { variants: [{ id: 4021, color: 'Aqua', size: 'S' }] }, // provider-options
+      { uuid: 'p1', price: 27.99 }, // product (no price passed: defaults to the product's)
       {}, // POST variant
     ]);
     const res = (await addVariants.handler(
@@ -494,6 +495,7 @@ describe('add_variants', () => {
     // Before the fix this resolved to 0 and shipped a 0-usable-variant product.
     const { api, calls } = apiFrom([
       { variants: [{ provider_ref_id: '24830', color: 'White', size: 'S' }] }, // Printify-shaped provider-options
+      { uuid: 'p1', price: 27.99 }, // product (no price passed: defaults to the product's)
       {}, // POST variant
     ]);
     const res = (await addVariants.handler(
@@ -524,6 +526,48 @@ describe('add_variants', () => {
       ),
     ).rejects.toMatchObject({ code: 'bad_request' });
     expect(calls).toHaveLength(1); // only the provider-options GET; no variant POSTs
+  });
+});
+
+describe('add_variants: price', () => {
+  it("defaults a missing price to the product's own price (the platform refuses a variant without one)", async () => {
+    const { api, calls } = apiFrom([
+      { variants: [{ provider_variant_id: 'v-black-m', color: 'Black', size: 'M' }] }, // provider-options
+      { uuid: 'p1', price: 29.99 }, // product
+      {}, // POST variant
+    ]);
+    const res = (await addVariants.handler(
+      { product_uuid: 'p1', variants: [{ color: 'Black', sizes: ['M'] }] },
+      fakeContext(api),
+    )) as any;
+    expect(res.variants_added).toBe(1);
+    const body = JSON.parse(calls.find((c) => c.url.endsWith('/variants'))?.init?.body as string);
+    expect(body.price).toBe(29.99);
+  });
+
+  it('keeps an explicit price and does not read the product', async () => {
+    const { api, calls } = apiFrom([
+      { variants: [{ provider_variant_id: 'v-black-m', color: 'Black', size: 'M' }] }, // provider-options
+      {}, // POST variant
+    ]);
+    await addVariants.handler(
+      { product_uuid: 'p1', variants: [{ color: 'Black', sizes: ['M'], price: 31 }] },
+      fakeContext(api),
+    );
+    expect(calls).toHaveLength(2);
+    const body = JSON.parse(calls[1]?.init?.body as string);
+    expect(body.price).toBe(31);
+  });
+
+  it('asks for a price, before posting anything, when the product has none', async () => {
+    const { api, calls } = apiFrom([
+      { variants: [{ provider_variant_id: 'v-black-m', color: 'Black', size: 'M' }] }, // provider-options
+      { uuid: 'p1' }, // product without a price
+    ]);
+    await expect(
+      addVariants.handler({ product_uuid: 'p1', variants: [{ color: 'Black', sizes: ['M'] }] }, fakeContext(api)),
+    ).rejects.toMatchObject({ code: 'bad_request' });
+    expect(calls.some((c) => c.url.endsWith('/variants'))).toBe(false);
   });
 });
 

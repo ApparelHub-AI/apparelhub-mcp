@@ -585,7 +585,7 @@ export const listMyWorkspaces = defineTool({
 export const getProduct = defineTool({
   name: 'get_product',
   description:
-    "One product in full: its variants (color/size/price), fulfillment and channel status, and, for a product made on a PRINT SHOP's blank, `fulfillment_constraints`: where the shop ships (`ships_to`, ISO countries or COUNTRY-REGION), whether it is pickup only (with the pickup city), its turnaround, the blank's print methods (offered / chosen) and `notes` with ready-made sentences. Read it before listing a print-shop product, and tell the user about any limit: orders from outside `ships_to` are held, not sent. Read-only.",
+    "One product in full: its variants (variant_uuid, color, size, price; variant_uuid is what create_order takes), fulfillment and channel status, and, for a product made on a PRINT SHOP's blank, `fulfillment_constraints`: where the shop ships (`ships_to`, ISO countries or COUNTRY-REGION), whether it is pickup only (with the pickup city), its turnaround, the blank's print methods (offered / chosen) and `notes` with ready-made sentences. Read it before listing a print-shop product, and tell the user about any limit: orders from outside `ships_to` are held, not sent. Read-only.",
   inputSchema: z.object({
     product_uuid: z.string().min(1).describe('Product uuid (from list_my_products).'),
     workspace: z.string().optional(),
@@ -601,6 +601,8 @@ export const getProduct = defineTool({
     product.variants = asArray(isRecord(raw) ? raw.variants : undefined)
       .filter(isRecord)
       .map((v) => ({
+        // The id create_order takes as items[].variant_uuid.
+        variant_uuid: str(v, 'uuid', 'variant_uuid'),
         name: str(v, 'name'),
         color: str(v, 'color'),
         size: str(v, 'size'),

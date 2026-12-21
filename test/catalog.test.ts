@@ -111,6 +111,26 @@ describe('get_garment_details', () => {
     expect(res.warnings[0]).toContain('AQUA');
   });
 
+  it("passes a print shop's suggested retail through (absent for other garments)", async () => {
+    const merchandise = { providers: [{ uuid: 'ps-uuid', name: 'Acme Print Co' }] };
+    const detail = {
+      product: {
+        name: 'Classic Tee',
+        variants: [
+          { provider_ref_id: 'v1', color: 'Black', size: 'M', price: 7, suggested_retail: 28.99 },
+          { provider_ref_id: 'v2', color: 'White', size: 'M', price: 7 },
+        ],
+      },
+    };
+    const { api } = apiSequence([merchandise, detail]);
+    const res = (await getGarmentDetails.handler(
+      { provider: 'Acme Print Co', product_ref_id: 's1' },
+      fakeContext(api),
+    )) as any;
+    expect(res.variants[0].suggested_retail).toBe(28.99);
+    expect(res.variants[1].suggested_retail).toBeUndefined();
+  });
+
   // apparelhub-mcp#171 / platform cost-visibility work: `cost` alone cannot tell a
   // live catalog price from a snapshot captured the last time a blank was built.
   // An agent comparing providers needs the provenance or it treats both as equally
