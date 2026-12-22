@@ -54,15 +54,23 @@ jobs:
       # verifies the published npm tarball carries the matching mcpName. Auth is GitHub OIDC.
       - name: Publish to the MCP registry
         run: |
-          # The registry validates against npm, and a fresh npm publish takes a short while to
-          # become visible. v0.15.2's first run failed with "version not found" for exactly this
-          # reason, so wait (up to 5 minutes) until npm serves the version before publishing.
+          # The registry validates against npm, and a fresh npm publish takes a while to become
+          # visible. v0.15.2's first run failed with "version not found" for exactly this reason,
+          # and a 0.32.1 publish took ~7 minutes to appear, past the old 5-minute wait. So wait up
+          # to ~15 minutes, backing off (10s, 20s, 40s, 80s, then every 120s) to avoid hammering npm.
           PKG="$(node -p "require('./package.json').name")@$(node -p "require('./package.json').version")"
-          for i in $(seq 1 30); do
-            npm view "$PKG" version >/dev/null 2>&1 && break
-            echo "Waiting for $PKG to appear on npm ($i/30)..."; sleep 10
+          waited=0; delay=10; limit=900
+          until npm view "$PKG" version >/dev/null 2>&1; do
+            if [ "$waited" -ge "$limit" ]; then
+              echo "::error::$PKG was published to npm, but npm still doesn't serve it after ${waited}s."
+              echo "::error::The npm publish step SUCCEEDED; only the MCP registry listing is pending. Once 'npm view $PKG version' returns the version, re-run this job ('Re-run failed jobs'): the npm step skips an already-published version, so the re-run only lists it in the MCP registry."
+              exit 1
+            fi
+            echo "Waiting for $PKG to appear on npm (${waited}s of ${limit}s; next check in ${delay}s)..."
+            sleep "$delay"; waited=$((waited + delay))
+            delay=$((delay * 2)); [ "$delay" -gt 120 ] && delay=120
           done
-          npm view "$PKG" version >/dev/null 2>&1 || { echo "::error::$PKG never appeared on npm"; exit 1; }
+          echo "$PKG is visible on npm after ${waited}s."
           curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
           ./mcp-publisher login github-oidc
           ./mcp-publisher publish
