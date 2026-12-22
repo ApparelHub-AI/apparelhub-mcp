@@ -9,6 +9,25 @@ this package implements tool surface **v1**.
 
 ## [Unreleased]
 
+## [0.32.1] - 2026-12-21
+
+Fixes two gaps found by an end-to-end run of a print shop's client agent placing an order with
+only these tools. Descriptions changed, so claude.ai Always-allow must be re-granted once.
+
+### Fixed
+- `add_variants`: a variant without `price` now gets the product's own price. The schema always made
+  `price` optional, but the tool sent none and the platform refused the variant ("Name and Price are
+  required"), on every provider. A product with no price fails with a clear ask before anything is
+  posted.
+- `get_product`: each variant now carries `variant_uuid`, the id `create_order` takes as
+  `items[].variant_uuid`. Before, an agent following `create_order`'s own instruction ("get variant
+  uuids from the product") could not find it.
+
+### Added
+- `get_garment_details`: a print shop garment's variants carry `suggested_retail` when the shop set
+  its own price for the style. `create_product` and `get_garment_details` say to use it for the
+  product price unless the user says otherwise.
+
 ## [0.32.0] - 2026-12-18
 
 A print shop's own agent can work its production queue, and a print shop's clients see where

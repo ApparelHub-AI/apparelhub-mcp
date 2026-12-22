@@ -162,6 +162,15 @@ describe('get_product', () => {
     expect(res.product.variants).toEqual([{ name: 'Black M', color: 'Black', size: 'M', price: 25 }]);
   });
 
+  it('returns each variant_uuid, the id create_order takes', async () => {
+    const { api } = apiSequence([{ uuid: 'p3', name: 'Tee',
+      variants: [{ uuid: 'var-1', name: 'Black', color: 'Black', size: 'M', price: 29.99 }] }]);
+    const res = (await getProduct.handler({ product_uuid: 'p3' } as any, fakeContext(api))) as any;
+    expect(res.product.variants).toEqual([
+      { variant_uuid: 'var-1', name: 'Black', color: 'Black', size: 'M', price: 29.99 },
+    ]);
+  });
+
   it('has no constraints block for other products', async () => {
     const { api } = apiSequence([{ uuid: 'p2', name: 'Mug', variants: [] }]);
     const res = (await getProduct.handler({ product_uuid: 'p2' } as any, fakeContext(api))) as any;

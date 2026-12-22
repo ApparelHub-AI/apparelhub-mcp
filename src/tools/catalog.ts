@@ -191,6 +191,9 @@ function mapVariant(raw: unknown): Record<string, unknown> {
     color_hex: str(raw, 'color_hex', 'hex', 'color_code'),
     size: str(raw, 'size'),
     cost: num(raw, 'cost', 'price'),
+    // A PRINT SHOP's own suggested retail for the style (absent otherwise). When present, price the
+    // product at it unless the user says otherwise; the shop knows its local market.
+    suggested_retail: num(raw, 'suggested_retail'),
     // Provenance of `cost`. Without it an agent cannot tell a live catalog price
     // from a snapshot captured the last time this blank was built, and would
     // compare providers as though both numbers were equally current.
@@ -217,7 +220,7 @@ function mapTemplate(raw: unknown): Record<string, unknown> {
 export const getGarmentDetails = defineTool({
   name: 'get_garment_details',
   description:
-    'Full detail for one garment: the variant matrix (colors/sizes/costs), print templates, ApparelHub pricing floor, and quality tier. Variant `cost` is the provider\'s live base cost; read it here every time rather than reusing a number from memory, because provider prices change. `ships_to` (ISO country codes) appears when the garment can only be delivered to some countries; tell the user before building on it if they sell to buyers elsewhere. Toolbox POD garments ship to US addresses only and their shipping is one flat charge per order, not per item, so the cost advantage grows with items per order. Read-only.',
+    'Full detail for one garment: the variant matrix (colors/sizes/costs), print templates, ApparelHub pricing floor, and quality tier. Variant `cost` is the provider\'s live base cost; read it here every time rather than reusing a number from memory, because provider prices change. `ships_to` (ISO country codes) appears when the garment can only be delivered to some countries; tell the user before building on it if they sell to buyers elsewhere. Toolbox POD garments ship to US addresses only and their shipping is one flat charge per order, not per item, so the cost advantage grows with items per order. A PRINT SHOP garment may carry `suggested_retail` on its variants: the shop\'s own price for the style, to use unless the user says otherwise. Read-only.',
   inputSchema: z.object({
     provider: providerInput,
     product_ref_id: z

@@ -757,7 +757,7 @@ export const shipProduct = defineTool({
 export const createProduct = defineTool({
   name: 'create_product',
   description:
-    'Create a STANDALONE product from a design (split primitive) — it is NOT placed on any store yet. Applies the correct field names + pricing floor, routes EMBROIDERY garments (caps/beanies) to their real embroidery placement with Printful thread colors (derived or explicit), and defaults face goods (canvas/backpacks/bags/socks/towels/blankets/pillows/cases...) to print_style "fill" (design recomposed onto a matching background, printed edge-to-edge). Set generate_mockup: true to render a garment mockup as the display image (it auto-derives representative variants from the catalog, so you do NOT need mockup_variant_ids) — otherwise the raw design is used as the display image. To get it onto a store and listed, the required sequence is: add_variants -> sync_to_fulfillment(product_uuid, store_uuid) [associates it with the store + syncs to Printful/Printify] -> sync_to_channel [sales channel]. To run that whole pipeline in one call instead, use ship_product.',
+    'Create a STANDALONE product from a design (split primitive) — it is NOT placed on any store yet. Applies the correct field names + pricing floor, routes EMBROIDERY garments (caps/beanies) to their real embroidery placement with Printful thread colors (derived or explicit), and defaults face goods (canvas/backpacks/bags/socks/towels/blankets/pillows/cases...) to print_style "fill" (design recomposed onto a matching background, printed edge-to-edge). Set generate_mockup: true to render a garment mockup as the display image (it auto-derives representative variants from the catalog, so you do NOT need mockup_variant_ids) — otherwise the raw design is used as the display image. To get it onto a store and listed, the required sequence is: add_variants -> sync_to_fulfillment(product_uuid, store_uuid) [associates it with the store + syncs to Printful/Printify] -> sync_to_channel [sales channel]. To run that whole pipeline in one call instead, use ship_product. On a PRINT SHOP garment, if get_garment_details shows a `suggested_retail`, that is the shop\'s own price for the style: use it for pricing.price unless the user says otherwise.',
   inputSchema: z.object({
     design_uuid: z.string().min(1).describe(
       'The design to print. Comes from generate_image / design_apparel, OR from upload_design when the merchant already owns the artwork (a logo, a brand mark, a cleared cover). Never regenerate a mark you were given as a file.',
@@ -901,7 +901,7 @@ export const createProduct = defineTool({
 export const addVariants = defineTool({
   name: 'add_variants',
   description:
-    "Add variants to an existing product (split primitive). Resolves provider_variant_ids by color+size from the product's provider options (or pass them explicitly). Warns on the AQUA-vs-Navy trap. Variants must exist before syncing.",
+    "Add variants to an existing product (split primitive). Resolves provider_variant_ids by color+size from the product's provider options (or pass them explicitly). A variant without `price` gets the product's own price. Warns on the AQUA-vs-Navy trap. Variants must exist before syncing.",
   inputSchema: z.object({
     product_uuid: z.string().min(1),
     variants: z.array(variantSchema).min(1),
@@ -952,12 +952,27 @@ export const addVariants = defineTool({
           'Do NOT assume S/M/L/XL/2XL — read the real options from get_garment_details and build the variant list from those (many accessories are one-size).',
       });
     }
+    // A variant needs a price (the platform refuses one without). The schema makes it optional, so
+    // when the caller gives none, default to the product's own price (read once). A product with no
+    // price fails here with a clear ask instead of the platform's bare "Name and Price are required".
+    let productPrice: number | undefined;
+    if (resolvedR.resolved.some((v) => v.price === undefined)) {
+      const product = await ctx.api.get(`product/${enc(input.product_uuid)}`, { workspace: ws, signal: ctx.signal });
+      productPrice = num(isRecord(product) && isRecord(product.product) ? product.product : product, 'price');
+      if (productPrice === undefined || !(productPrice > 0)) {
+        throw new AhError({
+          code: 'bad_request',
+          message: 'These variants need a price and the product has none to default to.',
+          suggestion: 'Pass variants[].price (the retail price per unit), or set the product price first.',
+        });
+      }
+    }
     let added = 0;
     for (const v of resolvedR.resolved) {
       await ctx.api.post(`product/${enc(input.product_uuid)}/variants`, {
         body: {
           name: v.color,
-          price: v.price,
+          price: v.price ?? productPrice,
           color: v.color,
           size: v.size,
           provider_variant_id: v.provider_variant_id,
