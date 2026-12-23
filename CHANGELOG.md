@@ -9,6 +9,11 @@ this package implements tool surface **v1**.
 
 ## [Unreleased]
 
+### Added
+- `get_print_shop`: for the shop itself, `pending_transfer` shows a waiting transfer of the shop to
+  another account (masked target email and expiry), or null. Read-only: the shop can't accept or
+  withdraw it. The description changed, so claude.ai Always-allow must be re-granted once.
+
 ## [0.32.1] - 2026-12-21
 
 Fixes two gaps found by an end-to-end run of a print shop's client agent placing an order with
