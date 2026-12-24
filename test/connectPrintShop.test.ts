@@ -81,11 +81,12 @@ describe('get_print_shop', () => {
   it("shows the shop a waiting transfer of itself, masked, and null when there is none", async () => {
     const { getPrintShop } = await import('../src/tools/setup.js');
     const pending = { uuid: 'transfer-1', to_email: 'n***@example.com', expires_at: '2027-01-01T00:00:00Z',
-      created_at: '2026-12-29T00:00:00Z' };
+      created_at: '2026-12-29T00:00:00Z', accept_after: '2026-12-30T00:00:00Z' };
     const shop = { role: 'shop', status: 'live', partner: { display_name: SHOP, host_url: null } };
     const { api } = apiSequence([{ ...shop, pending_transfer: pending }]);
     const res = (await getPrintShop.handler({}, fakeContext(api))) as any;
-    expect(res.pending_transfer).toEqual({ to_email: 'n***@example.com', expires_at: '2027-01-01T00:00:00Z' });
+    expect(res.pending_transfer).toEqual({ to_email: 'n***@example.com', expires_at: '2027-01-01T00:00:00Z',
+      accept_after: '2026-12-30T00:00:00Z' });
     expect(JSON.stringify(res)).not.toContain('transfer-1');
     const { api: api2 } = apiSequence([{ ...shop, pending_transfer: null }]);
     expect(((await getPrintShop.handler({}, fakeContext(api2))) as any).pending_transfer).toBeNull();

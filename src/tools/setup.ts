@@ -562,7 +562,7 @@ export const updatePrintShopSettings = defineTool({
 export const getPrintShop = defineTool({
   name: 'get_print_shop',
   description:
-    "Whether this account works with a local PRINT SHOP: `role` is `client` (linked to a shop that prints its orders), `shop` (this account IS the print shop) or `none`. For a client or shop it returns the shop's name (call it that, never \"partner shop\"), the shop's own white-label address `host_url` where its clients sign in (null while it has none), and, for a client, the provider uuids it may choose (`allowed_provider_uuids`) and whether it may leave the shop. For the shop itself, `pending_transfer` is a waiting transfer of the shop to another account (`to_email` masked, `expires_at`), or null: the shop stays with this account unless that account accepts, and only ApparelHub can withdraw it, so if the user didn't expect it, tell them to contact ApparelHub support right away. Read-only.",
+    "Whether this account works with a local PRINT SHOP: `role` is `client` (linked to a shop that prints its orders), `shop` (this account IS the print shop) or `none`. For a client or shop it returns the shop's name (call it that, never \"partner shop\"), the shop's own white-label address `host_url` where its clients sign in (null while it has none), and, for a client, the provider uuids it may choose (`allowed_provider_uuids`) and whether it may leave the shop. For the shop itself, `pending_transfer` is a waiting transfer of the shop to another account (`to_email` masked, `expires_at`, and `accept_after`, the earliest that account can accept), or null. The shop stays with this account unless that account accepts. If the user didn't expect it, tell them to use the \"This wasn't us\" button in the transfer email (it stops the transfer straight away, no sign-in needed), or contact ApparelHub support. Read-only.",
   inputSchema: z.object({ workspace: WORKSPACE }),
   annotations: { readOnlyHint: true, openWorldHint: true },
   handler: async (input, ctx) => {
@@ -587,7 +587,8 @@ export const getPrintShop = defineTool({
       // to accept. Only the masked target and the expiry: never an id to act on.
       const t = isRecord(me.pending_transfer) ? me.pending_transfer : null;
       out.pending_transfer = t
-        ? { to_email: str(t, 'to_email') ?? null, expires_at: str(t, 'expires_at') ?? null }
+        ? { to_email: str(t, 'to_email') ?? null, expires_at: str(t, 'expires_at') ?? null,
+            accept_after: str(t, 'accept_after') ?? null }
         : null;
     }
     return out;
