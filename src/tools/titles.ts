@@ -21,6 +21,7 @@ export const TOOL_TITLES: Readonly<Record<string, string>> = {
   get_production_job: 'Get a production job',
   update_production_job: 'Update a production job',
   ship_production_jobs: 'Ship production jobs',
+  batch_dtf_jobs: 'Batch DTF jobs onto gang sheets',
   connect_sales_channel: 'Connect a sales channel',
   start_channel_connect: 'Start a browser connection',
   check_connection_status: 'Check connection status',
