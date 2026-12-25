@@ -9,6 +9,8 @@ this package implements tool surface **v1**.
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-25
+
 ### Added
 - `get_print_shop`: for the shop itself, `pending_transfer` shows a waiting transfer of the shop to
   another account (masked target email, expiry and `accept_after`, the earliest the other account can
