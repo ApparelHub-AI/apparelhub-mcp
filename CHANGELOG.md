@@ -21,6 +21,14 @@ Always-allow must be granted for them.
   `confirm_warnings` after the user agrees; the print-file link is signed and short-lived.
   `check_gang_sheet` can also OCR each design locally (`local_text_check`).
 
+## [0.33.0] - 2026-12-25
+
+### Added
+- `get_print_shop`: for the shop itself, `pending_transfer` shows a waiting transfer of the shop to
+  another account (masked target email, expiry and `accept_after`, the earliest the other account can
+  accept), or null. Read-only. The description points the shop to the "This wasn't us" link in the
+  transfer email, which stops a transfer it didn't expect. The description changed, so claude.ai Always-allow must be re-granted once.
+
 ## [0.32.1] - 2026-12-21
 
 Fixes two gaps found by an end-to-end run of a print shop's client agent placing an order with
