@@ -19,6 +19,7 @@ import { managementTools } from './management.js';
 import { apiTools } from './apirequest.js';
 import { setupTools } from './setup.js';
 import { productionTools } from './production.js';
+import { gangSheetTools } from './gangSheets.js';
 
 // The complete tool surface, assembled from each group.
 export function allTools(): ToolDef[] {
@@ -32,6 +33,8 @@ export function allTools(): ToolDef[] {
     ...designTools,
     // Bring-your-own artwork: the merchant already owns the file (#129).
     ...uploadTools,
+    // Gang Sheet Builder: DTF gang sheets from the workspace's designs.
+    ...gangSheetTools,
     ...productTools,
     ...systemsTools,
     ...safetyTools,
