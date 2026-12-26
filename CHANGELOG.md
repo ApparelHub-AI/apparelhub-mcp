@@ -27,6 +27,13 @@ Always-allow must be granted for them.
   when the shop refuses or wants confirmation.
 - `list_film_prices`, `set_film_price`, `delete_film_price`: a print shop's agent keeps the shop's
   film prices.
+- `batch_dtf_jobs`: a print shop that presses with DTF lays its accepted DTF jobs onto gang sheets
+  so they print together. `preview` shows the sheets and the numbered index (which transfer belongs
+  to which order line) and changes nothing; `batch` makes the sheets and moves those jobs to
+  in_production; `list` and `get` show batches; `unbatch` undoes a batch that isn't printed yet;
+  `mark_printed` marks it printed; `export` queues the 300 dpi print file and `get` then returns a
+  short-lived signed link. Garment DTF jobs only; batch print files don't count against the shop's
+  gang sheet exports.
 
 ## [0.33.0] - 2026-12-25
 
