@@ -9,8 +9,10 @@ this package implements tool surface **v1**.
 
 ## [Unreleased]
 
-Ships with the Gang Sheet Builder (released with the feature, not before). New tools, so claude.ai
-Always-allow must be granted for them.
+## [0.34.0] - 2026-12-26
+
+DTF film for merchants and print shops: the Gang Sheet Builder, film orders, and a print shop
+batching its DTF jobs onto gang sheets. New tools, so claude.ai Always-allow must be granted for them.
 
 ### Added
 - `build_gang_sheet`, `check_gang_sheet`, `preview_gang_sheet`, `export_gang_sheet`: lay designs from
