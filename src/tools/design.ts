@@ -239,7 +239,7 @@ function normalizeText(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
-async function verifyTextImpl(
+export async function verifyTextImpl(
   ctx: ToolContext,
   imageUuid: string,
   imageUrl: string | undefined,

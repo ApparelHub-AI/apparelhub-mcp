@@ -9,6 +9,34 @@ this package implements tool surface **v1**.
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-26
+
+DTF film for merchants and print shops: the Gang Sheet Builder, film orders, and a print shop
+batching its DTF jobs onto gang sheets. New tools, so claude.ai Always-allow must be granted for them.
+
+### Added
+- `build_gang_sheet`, `check_gang_sheet`, `preview_gang_sheet`, `export_gang_sheet`: lay designs from
+  the workspace onto a DTF gang sheet, check them (real transparency, resolution at the placed size,
+  fine detail, spacing, and spelling read by the platform), preview on a checkerboard and on a dark
+  garment, and export a 300 dpi RGBA PNG print file for the merchant's own film supplier.
+  `export_gang_sheet` refuses on error findings and only exports past warnings with
+  `confirm_warnings` after the user agrees; the print-file link is signed and short-lived.
+  `check_gang_sheet` can also OCR each design locally (`local_text_check`).
+- `get_film_offerings`, `quote_film_order`, `order_gang_sheet`, `list_film_orders`, `get_film_order`:
+  order DTF film (an exported gang sheet or a single transfer) from the merchant's print shop.
+  `order_gang_sheet` spends money: it refuses without `merchant_confirmed: true`, takes a
+  `client_reference` so a retry never places a second order, and returns the findings and the quote
+  when the shop refuses or wants confirmation.
+- `list_film_prices`, `set_film_price`, `delete_film_price`: a print shop's agent keeps the shop's
+  film prices.
+- `batch_dtf_jobs`: a print shop that presses with DTF lays its accepted DTF jobs onto gang sheets
+  so they print together. `preview` shows the sheets and the numbered index (which transfer belongs
+  to which order line) and changes nothing; `batch` makes the sheets and moves those jobs to
+  in_production; `list` and `get` show batches; `unbatch` undoes a batch that isn't printed yet;
+  `mark_printed` marks it printed; `export` queues the 300 dpi print file and `get` then returns a
+  short-lived signed link. Garment DTF jobs only; batch print files don't count against the shop's
+  gang sheet exports.
+
 ## [0.33.0] - 2026-12-25
 
 ### Added
