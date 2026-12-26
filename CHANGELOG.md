@@ -20,6 +20,13 @@ Always-allow must be granted for them.
   `export_gang_sheet` refuses on error findings and only exports past warnings with
   `confirm_warnings` after the user agrees; the print-file link is signed and short-lived.
   `check_gang_sheet` can also OCR each design locally (`local_text_check`).
+- `get_film_offerings`, `quote_film_order`, `order_gang_sheet`, `list_film_orders`, `get_film_order`:
+  order DTF film (an exported gang sheet or a single transfer) from the merchant's print shop.
+  `order_gang_sheet` spends money: it refuses without `merchant_confirmed: true`, takes a
+  `client_reference` so a retry never places a second order, and returns the findings and the quote
+  when the shop refuses or wants confirmation.
+- `list_film_prices`, `set_film_price`, `delete_film_price`: a print shop's agent keeps the shop's
+  film prices.
 
 ## [0.33.0] - 2026-12-25
 
