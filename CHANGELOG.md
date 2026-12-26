@@ -9,6 +9,33 @@ this package implements tool surface **v1**.
 
 ## [Unreleased]
 
+Ships with the Gang Sheet Builder (released with the feature, not before). New tools, so claude.ai
+Always-allow must be granted for them.
+
+### Added
+- `build_gang_sheet`, `check_gang_sheet`, `preview_gang_sheet`, `export_gang_sheet`: lay designs from
+  the workspace onto a DTF gang sheet, check them (real transparency, resolution at the placed size,
+  fine detail, spacing, and spelling read by the platform), preview on a checkerboard and on a dark
+  garment, and export a 300 dpi RGBA PNG print file for the merchant's own film supplier.
+  `export_gang_sheet` refuses on error findings and only exports past warnings with
+  `confirm_warnings` after the user agrees; the print-file link is signed and short-lived.
+  `check_gang_sheet` can also OCR each design locally (`local_text_check`).
+- `get_film_offerings`, `quote_film_order`, `order_gang_sheet`, `list_film_orders`, `get_film_order`:
+  order DTF film (an exported gang sheet or a single transfer) from the merchant's print shop.
+  `order_gang_sheet` spends money: it refuses without `merchant_confirmed: true`, takes a
+  `client_reference` so a retry never places a second order, and returns the findings and the quote
+  when the shop refuses or wants confirmation.
+- `list_film_prices`, `set_film_price`, `delete_film_price`: a print shop's agent keeps the shop's
+  film prices.
+
+## [0.33.0] - 2026-12-25
+
+### Added
+- `get_print_shop`: for the shop itself, `pending_transfer` shows a waiting transfer of the shop to
+  another account (masked target email, expiry and `accept_after`, the earliest the other account can
+  accept), or null. Read-only. The description points the shop to the "This wasn't us" link in the
+  transfer email, which stops a transfer it didn't expect. The description changed, so claude.ai Always-allow must be re-granted once.
+
 ## [0.32.1] - 2026-12-21
 
 Fixes two gaps found by an end-to-end run of a print shop's client agent placing an order with
